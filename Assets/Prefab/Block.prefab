@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 7940824833730029164}
   - component: {fileID: 2188808604048478892}
   m_Layer: 0
-  m_Name: Lower Gallery
+  m_Name: Block
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -83,7 +83,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 2100000, guid: 8f0b2f5d8d3e4b0aa1f7d4f6c2e9b731, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
