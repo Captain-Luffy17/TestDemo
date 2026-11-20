@@ -1,6 +1,17 @@
 # YesterdaysMe 录制回放 Demo
 
-## 生成与运行
+## 可玩灰盒 v0.2（2026-11-20）
+
+依据 2026-11-18 小组提案扩展为两关可玩灰盒：**L1 留在昨天**（过去的自己站上回声板，桥为你伸出）与 **L4 错时门廊**（门一靠压住、门二靠压过再松开）。含第一人称移动、R 录制 / F 重演、单槽 20 秒、影子播完留在最后位置、Tab 2.5D 全室总览与暂停。
+
+- 运行：Unity 2022.3.62f1c1 打开 `Assets/YM/Scenes/PlayableDemo.unity`。
+- 打包：菜单 `YesterdaysMe > Playable > Build Windows Player`，产物 `Build/YesterdaysMe.exe`。
+- 详细规则、两关解法与代码结构见 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)。
+
+> 说明：为让工程能在本机离线打开，已从 `Packages/manifest.json` 移除仅开发用的 `com.anklebreaker.unity-mcp` Git 包；游戏本身不依赖它。需要 MCP 时在联网环境恢复即可。
+
+## 生成与运行（旧版单房 Demo）
+
 
 1. 打开 Unity 2022.3.62f1c1 工程。
 2. 在菜单栏点击 **YesterdaysMe > Build Demo Scene**。   
