@@ -6,8 +6,9 @@
 
 v0.3 的重点：总览从俯视改回提案里的斜侧 2.5D（正交相机 + 高墙剖面 + 0.85 米墙裙）；两关都加了二层廊桥、楼梯、管线、窗、储物柜、长椅、货箱等结构；人物与影子换成组里提供的 `ModelA` / `ModelB` 两个 FBX，因为它们没有骨骼，动作用程序化方式适配（朝向、呼吸、步幅、第一人称手脚与挂灯摆动）。
 
-- **组员怎么跑**：`git checkout Yiyan` → 用 Unity **2022.3.62f1c1** 打开工程 → 打开并运行 `Assets/YM/Scenes/PlayableDemo.unity`。
-- 也可以直接跑打包版：`Build/YesterdaysMe.exe`（`Build/` 不进 Git，需要自己打一次包）。
+- **只想试玩、不想装 Unity**：到 [Releases · ym-v0.3](https://github.com/Captain-Luffy17/TestDemo/releases/tag/ym-v0.3) 下载 `YesterdaysMe-v0.3-win64.zip`，解压后双击 `YesterdaysMe.exe`。
+- **要看工程**：`git checkout Yiyan` → 用 Unity **2022.3.62f1c1** 打开工程 → 运行 `Assets/YM/Scenes/PlayableDemo.unity`。
+- `Build/` 不进 Git；需要自己打包时走菜单 `YesterdaysMe > Playable > Build Windows Player`。
 - 打包：菜单 `YesterdaysMe > Playable > Build Windows Player`，产物 `Build/YesterdaysMe.exe`。
 - 详细规则、两关解法、代码结构、自测与截图命令见 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)。
 
