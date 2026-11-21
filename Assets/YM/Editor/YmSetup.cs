@@ -25,6 +25,7 @@ namespace YesterdaysMe.Game.EditorTools
             EnsureLayer(8, "Player");
             EnsureLayer(9, "Ghost");
             EnsureLayer(10, "Mechanism");
+            EnsureLayer(11, "Cutaway");
             // 运行时用 Shader.Find("Standard") 建材质；若只靠运行时查找，构建会把 shader 剥离成品红。
             EnsureAlwaysIncludedShader("Standard");
 

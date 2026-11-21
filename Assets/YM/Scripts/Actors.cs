@@ -26,6 +26,7 @@ namespace YesterdaysMe.Game
         private float _bobAmount;
 
         public bool InputEnabled => _inputEnabled;
+        public float PlanarSpeed { get; private set; }
 
         private void Awake()
         {
@@ -102,11 +103,19 @@ namespace YesterdaysMe.Game
                 _cc.Move(new Vector3(0f, _verticalVelocity, 0f) * dt);
             }
 
+            PlanarSpeed = new Vector3(_cc.velocity.x, 0f, _cc.velocity.z).magnitude;
             if (moving)
                 _bobPhase += dt * MoveSpeed * 1.7f;
             _bobAmount = Mathf.MoveTowards(_bobAmount, moving ? 0.028f : 0f, dt * 0.2f);
 
             ApplyCamera();
+        }
+
+        private void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            CrateController crate = hit.collider.GetComponentInParent<CrateController>();
+            if (crate != null)
+                crate.NotifyPush(hit.moveDirection, transform.position);
         }
 
         private void ApplyCamera()

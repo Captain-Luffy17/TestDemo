@@ -84,6 +84,18 @@ namespace YesterdaysMe.Game
         public Material LampCyan;
         public Material LampGreen;
         public Material LampRed;
+        public Material PipeMetal;
+        public Material Rust;
+        public Material Trim;
+        public Material HazardYellow;
+        public Material HazardBlack;
+        public Material Wood;
+        public Material Paper;
+        public Material WindowGlow;
+        public Material Cable;
+        public Material Puddle;
+        public Material CrateBody;
+        public Material CrateEdge;
 
         public Palette()
         {
@@ -107,6 +119,18 @@ namespace YesterdaysMe.Game
             LampCyan = Emissive("LampCyan", new Color(0.4f, 0.95f, 0.9f), new Color(0.3f, 1f, 0.9f), 1.4f);
             LampGreen = Emissive("LampGreen", new Color(0.4f, 0.95f, 0.55f), new Color(0.25f, 1f, 0.45f), 1.4f);
             LampRed = Emissive("LampRed", new Color(0.95f, 0.35f, 0.28f), new Color(1f, 0.22f, 0.16f), 1.2f);
+            PipeMetal = Make("PipeMetal", new Color(0.34f, 0.37f, 0.39f), 0.70f, 0.45f);
+            Rust = Make("Rust", new Color(0.36f, 0.24f, 0.18f), 0.20f, 0.25f);
+            Trim = Make("Trim", new Color(0.12f, 0.14f, 0.16f), 0.50f, 0.40f);
+            HazardYellow = Emissive("HazardYellow", new Color(0.95f, 0.75f, 0.20f), new Color(0.60f, 0.45f, 0.10f), 0.25f);
+            HazardBlack = Make("HazardBlack", new Color(0.06f, 0.06f, 0.06f), 0.20f, 0.20f);
+            Wood = Make("Wood", new Color(0.36f, 0.27f, 0.18f), 0.05f, 0.20f);
+            Paper = Make("Paper", new Color(0.75f, 0.70f, 0.58f), 0f, 0.10f);
+            WindowGlow = Emissive("WindowGlow", new Color(0.35f, 0.50f, 0.70f), new Color(0.30f, 0.50f, 0.80f), 1.30f);
+            Cable = Make("Cable", new Color(0.10f, 0.10f, 0.10f), 0.10f, 0.30f);
+            Puddle = Transparent("Puddle", new Color(0.10f, 0.16f, 0.20f, 0.45f));
+            CrateBody = Make("CrateBody", new Color(0.33f, 0.28f, 0.22f), 0.20f, 0.30f);
+            CrateEdge = Make("CrateEdge", new Color(0.18f, 0.16f, 0.13f), 0.40f, 0.40f);
         }
 
         private static Material Make(string name, Color color, float metallic, float smoothness)
@@ -197,8 +221,20 @@ namespace YesterdaysMe.Game
 
         public void Wall(string name, float x0, float x1, float z0, float z1, float height, Material material)
         {
+            // 高墙放在 Cutaway 层：第一人称仍然可见并可碰撞，2.5D 总览相机把它隐藏，形成剖面。
+            int layer = height >= 2.0f ? 11 : 0;
+            Material wallMaterial = material != null ? material : _palette.Wall;
             Box(name, new Vector3((x0 + x1) * 0.5f, height * 0.5f, (z0 + z1) * 0.5f),
-                new Vector3(x1 - x0, height, z1 - z0), material != null ? material : _palette.Wall, 0, true);
+                new Vector3(x1 - x0, height, z1 - z0), wallMaterial, layer, true);
+
+            // 剖面不应该是“一堵墙整片消失”：总览里留 0.85 米的墙裙，
+            // 房间边界、走廊宽度、门洞位置才看得出来。墙裙完全包在高墙体内，不影响碰撞和通行。
+            if (height >= 2.0f)
+            {
+                Box(name + " (section skirt)",
+                    new Vector3((x0 + x1) * 0.5f, 0.425f, (z0 + z1) * 0.5f),
+                    new Vector3(x1 - x0, 0.85f, z1 - z0), wallMaterial, 0, false);
+            }
         }
 
         public void Glass(string name, float x0, float x1, float z0, float z1, float height)
@@ -340,6 +376,163 @@ namespace YesterdaysMe.Game
             return zone;
         }
 
+
+        // ------------------------- 场景细节 -------------------------
+
+        /// <summary>管线和线缆：两点之间的一根圆柱，不带碰撞。</summary>
+        public void Pipe(string name, Vector3 a, Vector3 b, float radius, Material material)
+        {
+            Vector3 delta = b - a;
+            if (delta.sqrMagnitude < 0.0001f)
+                return;
+            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            obj.name = name;
+            obj.transform.SetParent(Root, false);
+            obj.transform.position = (a + b) * 0.5f;
+            obj.transform.rotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
+            obj.transform.localScale = new Vector3(radius * 2f, delta.magnitude * 0.5f, radius * 2f);
+            obj.layer = 11; // 管线贴墙，2.5D 剖面里一起隐藏
+            UnityEngine.Object.Destroy(obj.GetComponent<Collider>());
+            obj.GetComponent<MeshRenderer>().sharedMaterial = material != null ? material : _palette.PipeMetal;
+        }
+
+        public void Panel(string name, Vector3 center, Vector3 size, Material material)
+        {
+            Box(name, center, size, material != null ? material : _palette.Trim, 11, false);
+        }
+
+        public void Locker(string name, Vector3 center, float width, float height, float depth)
+        {
+            Box(name, center + Vector3.up * height * 0.5f, new Vector3(width, height, depth), _palette.Trim, 0, true);
+            int doors = Mathf.Max(1, Mathf.RoundToInt(width / 0.55f));
+            float doorWidth = width / doors;
+            for (int i = 0; i < doors; i++)
+            {
+                float x = center.x - width * 0.5f + doorWidth * (i + 0.5f);
+                Box(name + " door " + i, new Vector3(x, center.y + height * 0.5f, center.z - depth * 0.5f - 0.02f),
+                    new Vector3(doorWidth * 0.86f, height * 0.88f, 0.03f), _palette.PipeMetal, 0, false);
+                Box(name + " handle " + i, new Vector3(x + doorWidth * 0.3f, center.y + height * 0.5f, center.z - depth * 0.5f - 0.05f),
+                    new Vector3(0.04f, 0.18f, 0.03f), _palette.Metal, 0, false);
+            }
+        }
+
+        public void CrateProp(string name, Vector3 center, float size)
+        {
+            Box(name, center + Vector3.up * size * 0.5f, new Vector3(size, size, size), _palette.Wood, 0, true);
+            for (int i = 0; i < 4; i++)
+            {
+                float dx = (i % 2 == 0 ? -1f : 1f) * size * 0.48f;
+                float dz = (i < 2 ? -1f : 1f) * size * 0.48f;
+                Box(name + " brace " + i, center + new Vector3(dx, size * 0.5f, dz),
+                    new Vector3(0.06f, size, 0.06f), _palette.CrateEdge, 0, false);
+            }
+        }
+
+        public void Barrel(string name, Vector3 basePosition, float radius, float height, Material material)
+        {
+            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            obj.name = name;
+            obj.transform.SetParent(Root, false);
+            obj.transform.position = basePosition + Vector3.up * height * 0.5f;
+            obj.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
+            obj.GetComponent<MeshRenderer>().sharedMaterial = material != null ? material : _palette.Rust;
+        }
+
+        public void Bench(string name, Vector3 center, float length)
+        {
+            Box(name + " seat", center + Vector3.up * 0.45f, new Vector3(length, 0.10f, 0.55f), _palette.Wood, 0, true);
+            Box(name + " leg A", center + new Vector3(-length * 0.38f, 0.22f, 0f), new Vector3(0.08f, 0.44f, 0.45f), _palette.Metal, 0, false);
+            Box(name + " leg B", center + new Vector3(length * 0.38f, 0.22f, 0f), new Vector3(0.08f, 0.44f, 0.45f), _palette.Metal, 0, false);
+        }
+
+        /// <summary>一段实心楼梯；每一级都带 StaticFloor，可以在上面保存录像。</summary>
+        public void Stairs(string name, Vector3 start, int steps, float rise, float run, float width, bool alongX, Material material)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                float top = start.y + rise * (i + 1);
+                Vector3 center = alongX
+                    ? new Vector3(start.x + run * (i + 0.5f), top * 0.5f, start.z + width * 0.5f)
+                    : new Vector3(start.x + width * 0.5f, top * 0.5f, start.z + run * (i + 0.5f));
+                Vector3 size = alongX
+                    ? new Vector3(run, top, width)
+                    : new Vector3(width, top, run);
+                GameObject step = Box(name + " step " + i, center, size, material != null ? material : _palette.FloorAlt, 0, true);
+                step.AddComponent<StaticFloor>();
+            }
+        }
+
+        /// <summary>带栏杆的高架走道；地板可站立，栏杆只做视觉，不挡人。</summary>
+        public void Catwalk(string name, float x0, float x1, float z0, float z1, float y)
+        {
+            GameObject floor = Box(name, new Vector3((x0 + x1) * 0.5f, y - 0.12f, (z0 + z1) * 0.5f),
+                new Vector3(x1 - x0, 0.24f, z1 - z0), _palette.FloorAlt, 0, true);
+            floor.AddComponent<StaticFloor>();
+
+            for (float x = x0 + 0.2f; x <= x1; x += 2f)
+            {
+                Box(name + " post " + x, new Vector3(x, y + 0.55f, z0 + 0.06f), new Vector3(0.06f, 1.1f, 0.06f), _palette.Metal, 0, false);
+                Box(name + " post " + x + "b", new Vector3(x, y + 0.55f, z1 - 0.06f), new Vector3(0.06f, 1.1f, 0.06f), _palette.Metal, 0, false);
+            }
+            Box(name + " rail A", new Vector3((x0 + x1) * 0.5f, y + 1.02f, z0 + 0.06f), new Vector3(x1 - x0, 0.05f, 0.05f), _palette.Metal, 0, false);
+            Box(name + " rail B", new Vector3((x0 + x1) * 0.5f, y + 1.02f, z1 - 0.06f), new Vector3(x1 - x0, 0.05f, 0.05f), _palette.Metal, 0, false);
+            Box(name + " mid A", new Vector3((x0 + x1) * 0.5f, y + 0.55f, z0 + 0.06f), new Vector3(x1 - x0, 0.04f, 0.04f), _palette.Metal, 0, false);
+            Box(name + " mid B", new Vector3((x0 + x1) * 0.5f, y + 0.55f, z1 - 0.06f), new Vector3(x1 - x0, 0.04f, 0.04f), _palette.Metal, 0, false);
+        }
+
+        /// <summary>带冷光的窗：框、玻璃和窗外发光面，给室内一个远景光源。</summary>
+        public void Window(string name, float x0, float x1, float y0, float y1, float z, Material glass)
+        {
+            float cx = (x0 + x1) * 0.5f;
+            float cy = (y0 + y1) * 0.5f;
+            Box(name + " glow", new Vector3(cx, cy, z + 0.08f), new Vector3(x1 - x0, y1 - y0, 0.05f), _palette.WindowGlow, 11, false);
+            Box(name + " glass", new Vector3(cx, cy, z), new Vector3(x1 - x0, y1 - y0, 0.04f), glass != null ? glass : _palette.Glass, 11, false);
+            Box(name + " frame top", new Vector3(cx, y1, z), new Vector3(x1 - x0 + 0.2f, 0.12f, 0.14f), _palette.Trim, 11, true);
+            Box(name + " frame bottom", new Vector3(cx, y0, z), new Vector3(x1 - x0 + 0.2f, 0.12f, 0.14f), _palette.Trim, 11, true);
+            Box(name + " frame left", new Vector3(x0, cy, z), new Vector3(0.12f, y1 - y0, 0.14f), _palette.Trim, 11, true);
+            Box(name + " frame right", new Vector3(x1, cy, z), new Vector3(0.12f, y1 - y0, 0.14f), _palette.Trim, 11, true);
+            NewLight(name + " light", new Vector3(cx, cy, z - 0.6f), new Color(0.45f, 0.62f, 0.9f), 1.1f, 10f);
+        }
+
+        /// <summary>黄黑警示带：缺口和货台边沿的视觉提示。</summary>
+        public void WarningTape(string name, float x0, float x1, float z, float y)
+        {
+            int count = Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / 0.6f));
+            float width = (x1 - x0) / count;
+            for (int i = 0; i < count; i++)
+            {
+                Material material = i % 2 == 0 ? _palette.HazardYellow : _palette.HazardBlack;
+                Box(name + " " + i, new Vector3(x0 + width * (i + 0.5f), y, z),
+                    new Vector3(width * 0.96f, 0.02f, 0.42f), material, 0, false);
+            }
+        }
+
+        /// <summary>可推动的货物箱：沿 x 轴在 minX..maxX 之间滑动，W 重量板只认它。</summary>
+        public CrateController Crate(string id, Vector3 center, Vector3 size, float minX, float maxX)
+        {
+            GameObject root = Box("Crate " + id, center, size, _palette.CrateBody, 0, true);
+            Rigidbody body = root.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            CrateController crate = root.AddComponent<CrateController>();
+            crate.StartPosition = center;
+            crate.MinX = minX;
+            crate.MaxX = maxX;
+            crate.Body = body;
+
+            for (int i = 0; i < 4; i++)
+            {
+                float dx = (i % 2 == 0 ? -1f : 1f) * size.x * 0.46f;
+                float dz = (i < 2 ? -1f : 1f) * size.z * 0.46f;
+                Box("Crate brace " + id + " " + i, center + new Vector3(dx, 0f, dz),
+                    new Vector3(0.07f, size.y, 0.07f), _palette.CrateEdge, 0, false);
+            }
+            Box("Crate band " + id, center + Vector3.up * size.y * 0.22f,
+                new Vector3(size.x + 0.02f, 0.08f, size.z + 0.02f), _palette.LampWarm, 0, false);
+            _room.Crates.Add(crate);
+            return crate;
+        }
+
         public Light NewLight(string name, Vector3 position, Color color, float intensity, float range)
         {
             GameObject obj = new GameObject(name);
@@ -382,6 +575,7 @@ namespace YesterdaysMe.Game
     {
         public readonly List<EchoPlate> Plates = new List<EchoPlate>();
         public readonly List<Mechanism> Mechanisms = new List<Mechanism>();
+        public readonly List<CrateController> Crates = new List<CrateController>();
         public ExitZone Exit;
         public Vector3 Anchor;
         public float AnchorYaw;
@@ -420,6 +614,8 @@ namespace YesterdaysMe.Game
                 Plates[i].ResetState();
             for (int i = 0; i < Mechanisms.Count; i++)
                 Mechanisms[i].ResetState();
+            for (int i = 0; i < Crates.Count; i++)
+                Crates[i].ResetState();
             if (Exit != null)
                 Exit.ResetState();
         }

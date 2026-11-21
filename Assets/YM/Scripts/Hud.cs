@@ -129,14 +129,14 @@ namespace YesterdaysMe.Game
                 new Vector2(0f, -26f), new Vector2(780f, 54f), new Color(0.03f, 0.055f, 0.075f, 0.86f));
             OverviewTitle = Label(overviewBar, "Overview Title", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(760f, 54f), 24, Cyan, TextAnchor.MiddleCenter);
-            OverviewTitle.text = "全室总览 · 共同时间已暂停";
+            OverviewTitle.text = "固定斜侧 2.5D · 共同时间已暂停";
 
             RectTransform overviewHintBar = Panel(overviewRoot.transform, "Overview Hint", new Vector2(0.5f, 0f),
                 new Vector2(0f, 24f), new Vector2(980f, 44f), new Color(0.03f, 0.055f, 0.075f, 0.80f));
             OverviewHint = Label(overviewHintBar, "Overview Hint Text", new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 44f), 19,
                 new Color(0.62f, 0.74f, 0.80f), TextAnchor.MiddleCenter);
-            OverviewHint.text = "白色箭头是我 · 青色是昨天的Ⅰ · 琥珀色是门与桥 · 按 Tab 返回";
+            OverviewHint.text = "白色是我 · 青色是昨天的Ⅰ · 琥珀色是门与桥 · 按 Tab 返回";
             overviewRoot.SetActive(false);
 
             // —— 全屏遮罩（标题 / 暂停 / 结算） ——
@@ -251,8 +251,10 @@ namespace YesterdaysMe.Game
             for (int i = 0; i < room.Plates.Count; i++)
             {
                 EchoPlate plate = room.Plates[i];
-                string stateText = plate.Pressed ? "有人" : plate.Released ? "已松开" : "无人";
-                builder.AppendFormat("{0} 回声板：{1}\n", plate.Id, stateText);
+                string stateText = plate.CrateOnly
+                    ? (plate.Pressed ? "有箱" : "无箱")
+                    : (plate.Pressed ? "有人" : plate.Released ? "已松开" : "无人");
+                builder.AppendFormat("{0} {1}：{2}\n", plate.Id, plate.CrateOnly ? "重量板" : "回声板", stateText);
             }
             for (int i = 0; i < room.Mechanisms.Count; i++)
             {

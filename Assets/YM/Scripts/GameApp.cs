@@ -22,6 +22,9 @@ namespace YesterdaysMe.Game
         public Palette Palette;
         public Camera Camera;
         public Camera OverviewCamera;
+        public Viewmodel Viewmodel;
+        public AvatarActor PlayerAvatar;
+        private const int CutawayLayer = 11;
         public GameObject LevelRoot;
         public RoomRuntime Room;
         public LevelDef CurrentLevel;
@@ -31,9 +34,15 @@ namespace YesterdaysMe.Game
         public bool Paused;
         public bool OverviewOpen;
 
+        public Camera ActiveCamera => OverviewOpen ? OverviewCamera : Camera;
+
         private string _testPath;
         private string _shotsDir;
         private Coroutine _introRoutine;
+
+        // 第一人称是昏暗的“昨天”氛围；2.5D 总览要能看清结构，所以进总览时临时抬高环境光，退出时还原。
+        private static readonly Color GameplayAmbient = new Color(0.30f, 0.34f, 0.38f);
+        private static readonly Color OverviewAmbient = new Color(0.52f, 0.58f, 0.64f);
 
         private static readonly Color Cyan = new Color(0.45f, 0.95f, 0.90f);
         private static readonly Color Amber = new Color(1f, 0.78f, 0.38f);
@@ -49,19 +58,20 @@ namespace YesterdaysMe.Game
             RenderSettings.fogDensity = 0.02f;
             RenderSettings.fogColor = new Color(0.033f, 0.052f, 0.066f);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.30f, 0.34f, 0.38f);
+            RenderSettings.ambientLight = GameplayAmbient;
 
             YmFonts.Init();
             Palette = new Palette();
             ConfigurePhysics();
             CreateCamera();
             CreateLighting();
+            CreateOverviewCamera();
             CreatePlayer();
             CreateGhost();
+            Viewmodel = Viewmodel.Create(Palette, Camera);
             Hud = Hud.Create();
             Recording = gameObject.AddComponent<RecordingSystem>();
             Recording.Setup(this, Player, Ghost);
-            CreateOverviewCamera();
         }
 
         private void Start()
@@ -166,6 +176,36 @@ namespace YesterdaysMe.Game
             GroundShadow blob = shadow.AddComponent<GroundShadow>();
             blob.Target = root.transform;
 
+            GameObject avatarPrefab = Resources.Load<GameObject>("PlayerAvatar");
+            if (avatarPrefab != null)
+            {
+                GameObject wrapper = new GameObject("Player Avatar");
+                wrapper.transform.SetParent(root.transform, false);
+                GameObject model = Instantiate(avatarPrefab, wrapper.transform);
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                foreach (Collider modelCollider in model.GetComponentsInChildren<Collider>(true))
+                    Destroy(modelCollider);
+                foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                AvatarActor avatar = wrapper.AddComponent<AvatarActor>();
+                avatar.ModelRoot = model.transform;
+                avatar.TargetCamera = OverviewCamera;
+                wrapper.SetActive(false);
+                PlayerAvatar = avatar;
+                MeshFilter playerMesh = model.GetComponentInChildren<MeshFilter>(true);
+                MeshRenderer playerRenderer = model.GetComponentInChildren<MeshRenderer>(true);
+                Debug.Log("YM PlayerAvatar prefab=" + (avatarPrefab != null) + " renderers=" +
+                          model.GetComponentsInChildren<Renderer>(true).Length + " layer=" + model.layer +
+                          " scale=" + model.transform.localScale +
+                          " mesh=" + (playerMesh != null && playerMesh.sharedMesh != null
+                              ? playerMesh.sharedMesh.name + " verts=" + playerMesh.sharedMesh.vertexCount + " bounds=" + playerMesh.sharedMesh.bounds.size
+                              : "NULL") +
+                          " renderer=" + (playerRenderer != null ? playerRenderer.enabled + " mat=" + (playerRenderer.sharedMaterial != null ? playerRenderer.sharedMaterial.name : "NULL") : "NULL"));
+            } else {
+                Debug.Log("YM PlayerAvatar prefab missing");
+            }
+
             Player = actor;
         }
 
@@ -186,14 +226,44 @@ namespace YesterdaysMe.Game
 
             GhostActor ghost = root.AddComponent<GhostActor>();
 
-            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            visual.name = "Ghost Body";
-            visual.transform.SetParent(root.transform, false);
-            visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-            visual.transform.localScale = new Vector3(0.58f, 0.9f, 0.58f);
-            visual.layer = ghostLayer;
-            Destroy(visual.GetComponent<Collider>());
-            visual.GetComponent<MeshRenderer>().sharedMaterial = Palette.Ghost;
+            GameObject avatarPrefab = Resources.Load<GameObject>("GhostAvatar");
+            GameObject visual = null;
+            if (avatarPrefab != null)
+            {
+                GameObject wrapper = new GameObject("Ghost Avatar");
+                wrapper.transform.SetParent(root.transform, false);
+                GameObject model = Instantiate(avatarPrefab, wrapper.transform);
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                foreach (Collider modelCollider in model.GetComponentsInChildren<Collider>(true))
+                    Destroy(modelCollider);
+                foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                AvatarActor avatar = wrapper.AddComponent<AvatarActor>();
+                avatar.ModelRoot = model.transform;
+                avatar.TargetCamera = null;
+                visual = model;
+                MeshFilter ghostMesh = model.GetComponentInChildren<MeshFilter>(true);
+                MeshRenderer ghostRenderer = model.GetComponentInChildren<MeshRenderer>(true);
+                Debug.Log("YM GhostAvatar prefab=" + (avatarPrefab != null) + " renderers=" +
+                          model.GetComponentsInChildren<Renderer>(true).Length + " layer=" + model.layer +
+                          " scale=" + model.transform.localScale +
+                          " mesh=" + (ghostMesh != null && ghostMesh.sharedMesh != null
+                              ? ghostMesh.sharedMesh.name + " verts=" + ghostMesh.sharedMesh.vertexCount + " bounds=" + ghostMesh.sharedMesh.bounds.size
+                              : "NULL") +
+                          " renderer=" + (ghostRenderer != null ? ghostRenderer.enabled + " mat=" + (ghostRenderer.sharedMaterial != null ? ghostRenderer.sharedMaterial.name : "NULL") : "NULL"));
+            }
+            else
+            {
+                visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                visual.name = "Ghost Body";
+                visual.transform.SetParent(root.transform, false);
+                visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+                visual.transform.localScale = new Vector3(0.58f, 0.9f, 0.58f);
+                visual.layer = ghostLayer;
+                Destroy(visual.GetComponent<Collider>());
+                visual.GetComponent<MeshRenderer>().sharedMaterial = Palette.Ghost;
+            }
 
             GameObject glowObject = new GameObject("Ghost Glow");
             glowObject.transform.SetParent(root.transform, false);
@@ -220,7 +290,11 @@ namespace YesterdaysMe.Game
                 tagRenderer.sharedMaterial = YmFonts.Ui.material;
             tagObject.AddComponent<BillboardLabel>();
 
-            ghost.Visuals = new Renderer[] { visual.GetComponent<MeshRenderer>(), tagRenderer };
+            System.Collections.Generic.List<Renderer> ghostRenderers = new System.Collections.Generic.List<Renderer>();
+            if (visual != null)
+                ghostRenderers.AddRange(visual.GetComponentsInChildren<Renderer>(true));
+            ghostRenderers.Add(tagRenderer);
+            ghost.Visuals = ghostRenderers.ToArray();
             ghost.BodyCollider = collider;
             ghost.Glow = glow;
             ghost.Tag = tag;
@@ -236,7 +310,8 @@ namespace YesterdaysMe.Game
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.025f, 0.04f, 0.05f);
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 90f;
+            camera.farClipPlane = 200f;
+            camera.cullingMask = ~(1 << CutawayLayer);
             camera.enabled = false;
             OverviewCamera = camera;
         }
@@ -255,6 +330,8 @@ namespace YesterdaysMe.Game
             Player.gameObject.SetActive(false);
             Ghost.SetPresent(false);
             Ghost.gameObject.SetActive(false);
+            if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(false);
+            if (Viewmodel != null) Viewmodel.SetVisible(false);
 
             Camera.enabled = true;
             OverviewCamera.enabled = false;
@@ -331,6 +408,8 @@ namespace YesterdaysMe.Game
             Hud.SetLevel(CurrentLevel);
             Hud.SetHint("WASD 移动 · Space 跳跃 · R 录制/保存 · F 开始尝试 · T 重试 · Backspace 清空 · Tab 总览 · Esc 暂停");
             Hud.SetState(RecState.Prepare, 0f, false, Room);
+            if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(false);
+            if (Viewmodel != null) Viewmodel.SetVisible(true);
             LockCursor(true);
             Player.SetInputEnabled(true);
 
@@ -366,6 +445,8 @@ namespace YesterdaysMe.Game
                 return;
 
             Hud.SetState(Recording.State, Recording.Elapsed, Recording.HasTrack, Room);
+            if (Viewmodel != null) Viewmodel.SetMoving(Player.PlanarSpeed);
+            if (PlayerAvatar != null) PlayerAvatar.SetSpeed(Player.PlanarSpeed);
 
             if (Input.GetKeyDown(KeyCode.Tab) && !Hud.OverlayVisible && !LevelCompleted && !Paused)
                 ToggleOverview();
@@ -384,9 +465,15 @@ namespace YesterdaysMe.Game
                 return;
 
             if (Input.GetKeyDown(KeyCode.R))
+            {
                 Recording.ToggleRecord();
+                if (Viewmodel != null) Viewmodel.TriggerAction();
+            }
             if (Input.GetKeyDown(KeyCode.F))
+            {
                 Recording.BeginAttempt();
+                if (Viewmodel != null) Viewmodel.TriggerAction();
+            }
             if (Input.GetKeyDown(KeyCode.T))
                 Recording.RetryAttempt();
             if (Input.GetKeyDown(KeyCode.Backspace))
@@ -415,6 +502,7 @@ namespace YesterdaysMe.Game
             Time.timeScale = 0f;
             Player.SetInputEnabled(false);
             LockCursor(false);
+            if (Viewmodel != null) Viewmodel.SetVisible(false);
             Hud.ShowOverlay("暂停",
                 "共同时间、移动平台、录制采样和输入都停住了。\n录像仍保留，重试本轮不会清空已经录下的过去。",
                 "Esc 继续 · T 重试本轮 · Backspace 清空本房记录",
@@ -434,6 +522,7 @@ namespace YesterdaysMe.Game
             {
                 Player.SetInputEnabled(true);
                 LockCursor(true);
+                if (Viewmodel != null) Viewmodel.SetVisible(true);
             }
         }
 
@@ -450,9 +539,21 @@ namespace YesterdaysMe.Game
                 Time.timeScale = 0f;
                 Player.SetInputEnabled(false);
                 LockCursor(false);
+                RenderSettings.ambientLight = OverviewAmbient;
                 PositionOverviewCamera();
                 OverviewCamera.enabled = true;
                 Camera.enabled = false;
+                if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(true);
+                if (Viewmodel != null) Viewmodel.SetVisible(false);
+                Debug.Log("YM overview avatar active=" + (PlayerAvatar != null && PlayerAvatar.gameObject.activeInHierarchy));
+                if (PlayerAvatar != null)
+                {
+                    Renderer avatarRenderer = PlayerAvatar.GetComponentInChildren<Renderer>(true);
+                    if (avatarRenderer != null)
+                        Debug.Log("YM avatar bounds center=" + avatarRenderer.bounds.center + " size=" + avatarRenderer.bounds.size +
+                                  " enabled=" + avatarRenderer.enabled + " visible=" + avatarRenderer.isVisible +
+                                  " worldPos=" + avatarRenderer.transform.position);
+                }
                 Hud.SetOverviewVisible(true);
                 int tagCount = 5 + (Room != null ? Room.Plates.Count + Room.Mechanisms.Count : 0);
                 Hud.EnsureTags(tagCount);
@@ -462,9 +563,12 @@ namespace YesterdaysMe.Game
             {
                 OverviewCamera.enabled = false;
                 Camera.enabled = true;
+                RenderSettings.ambientLight = GameplayAmbient;
                 Hud.SetOverviewVisible(false);
                 Hud.SetGameplayVisible(true);
                 Hud.SetCrosshairVisible(true);
+                if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(false);
+                if (Viewmodel != null) Viewmodel.SetVisible(true);
                 Time.timeScale = 1f;
                 Player.SetInputEnabled(true);
                 LockCursor(true);
@@ -478,12 +582,39 @@ namespace YesterdaysMe.Game
             if (Room == null)
                 return;
             Bounds bounds = Room.OverviewBounds;
-            float aspect = Mathf.Max(0.5f, (float)Screen.width / Mathf.Max(1, Screen.height));
-            float size = Mathf.Max(bounds.extents.z, bounds.extents.x / aspect) * 1.06f;
+            Vector3 center = bounds.center;
+            Vector3 direction = new Vector3(0.58f, 0.72f, -1f).normalized;
+            OverviewCamera.transform.position = center + direction * 34f;
+            OverviewCamera.transform.LookAt(center);
             OverviewCamera.orthographic = true;
+
+            Vector3[] corners =
+            {
+                new Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
+                new Vector3(bounds.min.x, bounds.min.y, bounds.max.z),
+                new Vector3(bounds.min.x, bounds.max.y, bounds.min.z),
+                new Vector3(bounds.min.x, bounds.max.y, bounds.max.z),
+                new Vector3(bounds.max.x, bounds.min.y, bounds.min.z),
+                new Vector3(bounds.max.x, bounds.min.y, bounds.max.z),
+                new Vector3(bounds.max.x, bounds.max.y, bounds.min.z),
+                new Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
+            };
+            float minX = float.MaxValue, maxX = float.MinValue;
+            float minY = float.MaxValue, maxY = float.MinValue;
+            foreach (Vector3 corner in corners)
+            {
+                Vector3 local = OverviewCamera.transform.InverseTransformPoint(corner);
+                minX = Mathf.Min(minX, local.x);
+                maxX = Mathf.Max(maxX, local.x);
+                minY = Mathf.Min(minY, local.y);
+                maxY = Mathf.Max(maxY, local.y);
+            }
+
+            float aspect = Mathf.Max(0.5f, (float)Screen.width / Mathf.Max(1, Screen.height));
+            float size = Mathf.Max((maxY - minY) * 0.5f, (maxX - minX) * 0.5f / aspect) * 1.10f;
+            Vector3 viewCenter = new Vector3((minX + maxX) * 0.5f, (minY + maxY) * 0.5f, 0f);
+            OverviewCamera.transform.position += OverviewCamera.transform.right * viewCenter.x + OverviewCamera.transform.up * viewCenter.y;
             OverviewCamera.orthographicSize = size;
-            OverviewCamera.transform.position = new Vector3(bounds.center.x, bounds.center.y + 40f, bounds.center.z);
-            OverviewCamera.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
         }
 
         private void UpdateOverviewTags()
@@ -491,9 +622,10 @@ namespace YesterdaysMe.Game
             if (Room == null)
                 return;
             int index = 0;
-            SetWorldTag(ref index, Player.transform.position + Vector3.up * 1.1f, "我 ▲", Color.white);
+            // 标签放在头顶上方，避免和模型脸部重叠；不再用 ▲ 字形冒充指针，那个字在 2.5D 里像一块白色三角。
+            SetWorldTag(ref index, Player.transform.position + Vector3.up * 2.0f, "我", Color.white);
             if (Ghost.Present)
-                SetWorldTag(ref index, Ghost.transform.position + Vector3.up * 1.1f, "Ⅰ 昨天", Cyan);
+                SetWorldTag(ref index, Ghost.transform.position + Vector3.up * 2.0f, "Ⅰ 昨天", Cyan);
 
             for (int i = 0; i < Room.Plates.Count; i++)
             {
@@ -532,6 +664,7 @@ namespace YesterdaysMe.Game
             Recording.NotifyComplete();
             Time.timeScale = 0f;
             LockCursor(false);
+            if (Viewmodel != null) Viewmodel.SetVisible(false);
 
             if (CurrentLevelIndex == 0)
             {
@@ -688,7 +821,18 @@ namespace YesterdaysMe.Game
 
             yield return WalkToward(new Vector3(26.5f, 0f, -1f), 5f);
             Check("L4 本人实际穿过门二", Player.transform.position.x > 24f);
-            Player.Teleport(new Vector3(29f, 0.3f, -1f), 90f);
+
+            EchoPlate weight = Room.FindPlate("W");
+            Check("L4 重量板初始无箱", weight != null && !weight.Pressed);
+
+            // 货区：走进箱子背后把它推到 W，门三才开
+            yield return WalkToward(new Vector3(38.8f, 0f, -1f), 12f);
+            Check("L4 货箱被本人推到 W", weight != null && weight.Pressed);
+            Check("L4 门三在 W 被压时打开", MechanismById("G3") != null && MechanismById("G3").IsOpen);
+
+            // 绕过停在 W 上的货箱，再走向出口
+            yield return WalkToward(new Vector3(Player.transform.position.x, 0f, 0.5f), 2f);
+            yield return WalkToward(new Vector3(43.5f, 0f, 0.5f), 6f);
             yield return WaitUnscaled(0.5f);
             Check("L4 本人进入出口后结算", LevelCompleted);
 
@@ -767,6 +911,9 @@ namespace YesterdaysMe.Game
             Player.Teleport(new Vector3(19f, 0.05f, -1f), 90f);
             yield return WaitUnscaled(0.3f);
             yield return Shot("09-l4-alcove");
+            Player.Teleport(new Vector3(31f, 0.05f, -1f), 90f);
+            yield return WaitUnscaled(0.3f);
+            yield return Shot("10-l4-cargo");
 
             Application.Quit();
         }
