@@ -126,7 +126,9 @@ namespace YesterdaysMe.Game
                     // 两廊之间是玻璃
                     b.Glass("Divider Glass", 9f, 23f, -3.1f, -2.98f, 2.8f);
                     b.Wall("Divider End", 23f, 23.4f, -7f, -3f, 3.2f, null);
-                    b.Wall("Watch South Wall", 9f, 44f, -7.4f, -7f, 3.2f, null);
+                    // 观察廊只到 x=23；再往东只有主廊（z -3..1），南墙必须分段，否则会悬空在缺口外。
+                    b.Wall("Watch South Wall", 9f, 23.4f, -7.4f, -7f, 3.2f, null);
+                    b.Wall("Main South Wall", 23f, 44f, -3.4f, -3f, 3.2f, null);
                     b.Wall("Main North Wall", 9f, 44f, 1f, 1.4f, 3.2f, null);
                     b.Wall("Start West Wall", -0.4f, 0f, -7f, 1f, 3.2f, null);
                     b.Wall("Start North Wall", 0f, 9f, 1f, 1.4f, 3.2f, null);

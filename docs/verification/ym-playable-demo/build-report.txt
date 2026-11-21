@@ -3,4 +3,4 @@ output=F:/Codex/Workspace/TestDemo/Build/YesterdaysMe.exe
 sizeMB=101.8
 errors=0
 warnings=1
-duration=00:00:02.7668438
+duration=00:00:02.7259594
