@@ -8,8 +8,8 @@ v0.3 的重点：总览从俯视改回提案里的斜侧 2.5D（正交相机 + �
 
 - **只想试玩、不想装 Unity**：到 [Releases · ym-v0.3](https://github.com/Captain-Luffy17/TestDemo/releases/tag/ym-v0.3) 下载 `YesterdaysMe-v0.3-win64.zip`，解压后双击 `YesterdaysMe.exe`。
 - **要看工程**：`git checkout Yiyan` → 用 Unity **2022.3.62f1c1** 打开工程 → 运行 `Assets/YM/Scenes/PlayableDemo.unity`。
+- **要改关卡**：两关已经是真正的场景文件（[L1.unity](Assets/YM/Scenes/Levels/L1.unity)、[L4.unity](Assets/YM/Scenes/Levels/L4.unity)），双击就能在 Scene 视图里看见地面、墙、楼梯、廊桥、管线、货箱、机关，直接拖动和改数值，不用读代码。材质在 `Assets/YM/Resources/Palette/`。改了 `Levels.cs` 的布局代码后，用菜单 `YesterdaysMe > Bake > 3 - Bake Everything` 重新生成。
 - `Build/` 不进 Git；需要自己打包时走菜单 `YesterdaysMe > Playable > Build Windows Player`。
-- 打包：菜单 `YesterdaysMe > Playable > Build Windows Player`，产物 `Build/YesterdaysMe.exe`。
 - 详细规则、两关解法、代码结构、自测与截图命令见 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)。
 
 > 说明：为让工程能在本机离线打开，已从 `Packages/manifest.json` 移除仅开发用的 `com.anklebreaker.unity-mcp` Git 包；游戏本身不依赖它。需要 MCP 时在联网环境恢复即可。
