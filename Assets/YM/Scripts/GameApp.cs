@@ -1,5 +1,6 @@
 // 应用外壳：标题、两关的装载、按键状态机、总览、暂停、结算，以及自动化自测/截图入口。
-// 所有房间都在运行时由代码搭建，场景本身只有一个挂着 GameApp 的空对象，便于批量构建与复现。
+// 关卡优先从烘焙好的场景装载（Assets/YM/Scenes/Levels/*.unity，可在编辑器里直接看和改）；
+// 若该场景没进 Build Settings（例如还没烘焙），退回用代码现建，保证工程任何时候都能跑。
 
 using System;
 using System.Collections;
@@ -7,6 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace YesterdaysMe.Game
@@ -39,6 +41,10 @@ namespace YesterdaysMe.Game
         private string _testPath;
         private string _shotsDir;
         private Coroutine _introRoutine;
+        private Coroutine _spawnRoutine;
+        // 关卡来自烘焙场景时记下它的场景句柄；为空表示这一关是运行时现建的。
+        private Scene _levelScene;
+        private string _spawnedLevelId;
 
         // 第一人称是昏暗的“昨天”氛围；2.5D 总览要能看清结构，所以进总览时临时抬高环境光，退出时还原。
         private static readonly Color GameplayAmbient = new Color(0.30f, 0.34f, 0.38f);
@@ -376,14 +382,89 @@ namespace YesterdaysMe.Game
             CurrentLevelIndex = index;
             CurrentLevel = LevelCatalog.All[index];
 
+            if (_spawnRoutine != null)
+            {
+                StopCoroutine(_spawnRoutine);
+                _spawnRoutine = null;
+            }
+
+            bool sameLevel = Room != null && _spawnedLevelId == CurrentLevel.Id;
+            if (sameLevel)
+            {
+                // 同一关重新开始（T 重试 / 从暂停菜单重试）：场景已经在了，复位状态比重新装载快，也不会闪一下。
+                Room.Collect();
+                Room.ResetState();
+                FinishLevelSetup();
+                return;
+            }
+
             DestroyLevel();
-            LevelRoot = new GameObject("Level " + CurrentLevel.Id);
-            Room = LevelRoot.AddComponent<RoomRuntime>();
+            InLevel = false;
+
+            // 场景是异步装载的：同步 LoadScene 返回时 isLoaded 仍可能是 false，所以统一走协程等它完成。
+            if (HasBakedLevel(CurrentLevel))
+            {
+                _spawnRoutine = StartCoroutine(SpawnBakedLevelRoutine(CurrentLevel));
+                return;
+            }
+
+            SpawnLevelFromCode(CurrentLevel);
+            FinishLevelSetup();
+        }
+
+        /// <summary>有烘焙场景可装吗？打包里看 Build Settings；编辑器里场景文件在磁盘上也算。</summary>
+        private bool HasBakedLevel(LevelDef level)
+        {
+            if (Application.CanStreamedLevelBeLoaded(level.Id))
+                return true;
+#if UNITY_EDITOR
+            return File.Exists("Assets/YM/Scenes/Levels/" + level.Id + ".unity");
+#else
+            return false;
+#endif
+        }
+
+        private IEnumerator SpawnBakedLevelRoutine(LevelDef level)
+        {
+            float startedAt = Time.realtimeSinceStartup;
+
+#if UNITY_EDITOR
+            // 编辑器里 Build Settings 可能还没保存到磁盘，直接按磁盘路径打开。
+            if (!Application.CanStreamedLevelBeLoaded(level.Id) && TrySpawnBakedLevel(level))
+            {
+                _spawnRoutine = null;
+                FinishLevelSetup();
+                Debug.Log("YM level " + level.Id + " opened from disk in " +
+                          ((Time.realtimeSinceStartup - startedAt) * 1000f).ToString("0.0") + " ms (baked=True)");
+                yield break;
+            }
+#endif
+
+            AsyncOperation operation = SceneManager.LoadSceneAsync(level.Id, LoadSceneMode.Additive);
+            if (operation != null)
+                yield return operation;
+
+            Scene scene = SceneManager.GetSceneByName(level.Id);
+            if (!BindBakedScene(scene, level))
+            {
+                // 场景在但用不了：退回代码现建，保证任何情况下都能进关。
+                if (scene.IsValid() && scene.isLoaded)
+                    SceneManager.UnloadSceneAsync(scene);
+                SpawnLevelFromCode(level);
+            }
+
+            _spawnRoutine = null;
+            FinishLevelSetup();
+            Debug.Log("YM level " + level.Id + " loaded in " +
+                      ((Time.realtimeSinceStartup - startedAt) * 1000f).ToString("0.0") + " ms (baked=" + _levelScene.IsValid() + ")");
+        }
+
+        /// <summary>关卡对象就位后的统一收尾：锚点、玩家、残影、录制绑定与 HUD。</summary>
+        private void FinishLevelSetup()
+        {
             Room.Anchor = CurrentLevel.Anchor;
             Room.AnchorYaw = CurrentLevel.AnchorYaw;
             Room.OverviewBounds = CurrentLevel.OverviewBounds;
-            RoomBuilder builder = new RoomBuilder(Room, Palette);
-            CurrentLevel.Build(builder);
 
             Player.gameObject.SetActive(true);
             Player.Teleport(CurrentLevel.Anchor, CurrentLevel.AnchorYaw);
@@ -431,10 +512,99 @@ namespace YesterdaysMe.Game
 
         private void DestroyLevel()
         {
+            if (_levelScene.IsValid() && _levelScene.isLoaded)
+                SceneManager.UnloadSceneAsync(_levelScene);
+            _levelScene = default;
+            _spawnedLevelId = null;
+
+            // 运行时现建的房间挂在一个普通 GameObject 下，需要手动销毁；烘焙场景的物体由上面的卸载负责。
             if (LevelRoot != null)
                 Destroy(LevelRoot);
             LevelRoot = null;
             Room = null;
+        }
+
+        /// <summary>装载烘焙好的关卡场景（场景名与关卡 Id 一致，例如 L1、L4）。没有烘焙时返回 false，调用方退回代码现建。</summary>
+        private bool TrySpawnBakedLevel(LevelDef level)
+        {
+#if UNITY_EDITOR
+            // 编辑器里不依赖 Build Settings：场景文件在磁盘上就能加性打开。
+            // 这样组员拉下来直接按 Play 就能看到烘焙场景，不用先执行一遍烘焙或改打包设置。
+            if (!Application.CanStreamedLevelBeLoaded(level.Id))
+            {
+                string editorPath = "Assets/YM/Scenes/Levels/" + level.Id + ".unity";
+                if (!File.Exists(editorPath))
+                    return false;
+
+                Scene opened = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+                    editorPath, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                if (BindBakedScene(opened, level))
+                    return true;
+
+                UnityEditor.SceneManagement.EditorSceneManager.CloseScene(opened, true);
+                return false;
+            }
+#endif
+
+            if (!Application.CanStreamedLevelBeLoaded(level.Id))
+            {
+                StringBuilder scenes = new StringBuilder();
+                for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+                    scenes.Append(SceneUtility.GetScenePathByBuildIndex(i)).Append("; ");
+                Debug.Log("YM baked lookup failed id=" + level.Id + " buildScenes=" + scenes);
+                return false;
+            }
+
+            SceneManager.LoadScene(level.Id, LoadSceneMode.Additive);
+            Scene scene = SceneManager.GetSceneByName(level.Id);
+            Debug.Log("YM baked load id=" + level.Id + " valid=" + scene.IsValid() + " loaded=" + scene.isLoaded +
+                      " name='" + scene.name + "' roots=" + (scene.IsValid() ? scene.rootCount : -1));
+            if (!scene.IsValid() || !scene.isLoaded)
+                return false;
+
+            return BindBakedScene(scene, level);
+        }
+
+        /// <summary>在已装载的场景里找到房间容器并接管；找不到就卸载并返回 false。</summary>
+        private bool BindBakedScene(Scene scene, LevelDef level)
+        {
+            RoomRuntime found = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                found = root.GetComponentInChildren<RoomRuntime>(true);
+                if (found != null)
+                {
+                    LevelRoot = found.gameObject;
+                    break;
+                }
+            }
+
+            if (found == null)
+            {
+                // 场景在但里面没有房间容器：卸载并退回代码现建，避免留下一个空场景。
+                SceneManager.UnloadSceneAsync(scene);
+                return false;
+            }
+
+            _levelScene = scene;
+            _spawnedLevelId = level.Id;
+            Room = found;
+            Room.Collect();
+            return true;
+        }
+
+        /// <summary>退回路径：没有烘焙场景时用脚本现建。几何与机关和烘焙版本出自同一份 LevelDef.Build。</summary>
+        private void SpawnLevelFromCode(LevelDef level)
+        {
+            LevelRoot = new GameObject("Level " + level.Id);
+            Room = LevelRoot.AddComponent<RoomRuntime>();
+            _spawnedLevelId = level.Id;
+            Room.Anchor = level.Anchor;
+            Room.AnchorYaw = level.AnchorYaw;
+            Room.OverviewBounds = level.OverviewBounds;
+            RoomBuilder builder = new RoomBuilder(Room, Palette);
+            level.Build(builder);
+            Room.Collect();
         }
 
         // ───────────────────────── 每帧输入与状态 ─────────────────────────

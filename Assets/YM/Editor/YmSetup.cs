@@ -4,6 +4,7 @@
 //   Unity.exe -batchmode -quit -projectPath <项目> -executeMethod YesterdaysMe.Game.EditorTools.YmSetup.BuildWindows
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -16,6 +17,8 @@ namespace YesterdaysMe.Game.EditorTools
     public static class YmSetup
     {
         public const string ScenePath = "Assets/YM/Scenes/PlayableDemo.unity";
+        /// <summary>烘焙出来的关卡场景目录；构建时按这个目录扫描，不依赖 Build Settings 的保存状态。</summary>
+        public const string LevelSceneDir = "Assets/YM/Scenes/Levels";
         public const string BuildDirectory = "Build";
         public const string BuildPath = "Build/YesterdaysMe.exe";
 
@@ -62,9 +65,28 @@ namespace YesterdaysMe.Game.EditorTools
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
             Directory.CreateDirectory(BuildDirectory);
 
+            // 必须把烘焙好的关卡场景一起打进包，否则 GameApp 找不到它们只能退回代码生成。
+            // 这里直接扫描目录，不依赖 EditorBuildSettings 是否已经保存到磁盘（批处理烘焙时它可能还没落盘）。
+            // 注意 BuildPlayerOptions.scenes 只认工程相对路径，绝对路径会被静默忽略。
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            List<string> scenes = new List<string> { ScenePath };
+            foreach (string levelPath in Directory.GetFiles(LevelSceneDir, "*.unity", SearchOption.TopDirectoryOnly))
+            {
+                string absolute = Path.GetFullPath(levelPath);
+                string relative = absolute.StartsWith(projectRoot, StringComparison.OrdinalIgnoreCase)
+                    ? absolute.Substring(projectRoot.Length).TrimStart('\\', '/')
+                    : levelPath;
+                scenes.Add(relative.Replace('\\', '/'));
+            }
+            Debug.Log("YmSetup scenes: " + string.Join(", ", scenes.ToArray()));
+            if (!scenes.Exists(s => s.Contains("/Levels/")))
+                Debug.LogWarning("YmSetup: no baked level scenes found in " + LevelSceneDir +
+                                 ". Run YesterdaysMe > Bake > 3 - Bake Everything first, " +
+                                 "otherwise the player falls back to building levels at runtime.");
+
             BuildPlayerOptions options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = scenes.ToArray(),
                 locationPathName = BuildPath,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None

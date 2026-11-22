@@ -57,6 +57,19 @@ v0.3 相对 v0.2 的三处改动，对应上一轮反馈：
 - 出口只结算本人。
 - Tab 总览冻结 `Time.timeScale`：世界刻、角色朝向、机关位置和录制采样都停在原处。
 
+## 关卡摆在哪里、怎么改
+
+**关卡已经是真正的场景文件，不再是纯运行时生成。**
+
+- `Assets/YM/Scenes/Levels/L1.unity`、`L4.unity`：双击就能在 Scene 视图里看到整间房。地面、墙、楼梯、廊桥、管线、货箱、灯、机关都是 Hierarchy 里有名字的普通物体，可以直接选中拖动、改缩放、删掉或复制。
+- 运行时由 `GameApp` 按关卡 Id 加性装载这两个场景（已登记在 Build Settings），不再在启动时用代码造几百个方块。装载耗时会在 Console 打出，例如 `YM level L1 ready in 3.2 ms (baked=True)`。
+- 材质在 `Assets/YM/Resources/Palette/*.mat`，是共享资源。改颜色只改这一处，两关同时生效。
+- 机关靠组件工作：`EchoPlate` 是回声板（`Id` 对应门上的 `PlateId`），`Mechanism` 是门/桥，`CrateController` 是货箱，`ExitZone` 是出口。想加一块新板，复制一个 `EchoPlate`、改 `Id`，再在门的 `PlateId` 填同一个名字即可，不用写代码。
+
+**重新生成**：改完 `Levels.cs` 里的布局代码后，菜单 `YesterdaysMe > Bake > 3 - Bake Everything`（或只跑 `2 - Bake All Levels`）会覆盖同名场景。注意这会丢弃你在场景里手改的摆位，所以先把手动调整定稿再决定要不要重烘焙。
+
+**没烘焙也能跑**：如果场景没进 Build Settings，`GameApp` 会退回用代码现建，功能一致，只是启动慢一点、编辑器里看不到。
+
 ## 代码结构
 
 ```

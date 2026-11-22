@@ -1,6 +1,6 @@
 result=Succeeded
 output=F:/Codex/Workspace/TestDemo/Build/YesterdaysMe.exe
-sizeMB=101.8
+sizeMB=102.2
 errors=0
 warnings=1
-duration=00:00:02.7259594
+duration=00:00:04.8425136

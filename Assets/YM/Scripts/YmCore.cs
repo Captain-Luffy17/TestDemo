@@ -30,20 +30,10 @@ namespace YesterdaysMe.Game
     }
 
     /// <summary>静态地面标记：只有踩在这些面上才允许保存一段录像。</summary>
-    public class StaticFloor : MonoBehaviour { }
+
 
     /// <summary>让世界里的文字标签始终面向摄像机，方便玩家在灰盒里认清机关。</summary>
-    public class BillboardLabel : MonoBehaviour
-    {
-        private void LateUpdate()
-        {
-            Camera cam = Camera.main;
-            if (cam == null) return;
-            Vector3 toCamera = transform.position - cam.transform.position;
-            if (toCamera.sqrMagnitude < 0.001f) return;
-            transform.rotation = Quaternion.LookRotation(toCamera.normalized, Vector3.up);
-        }
-    }
+
 
     /// <summary>中文字体：优先使用系统里的微软雅黑，找不到时退回 Unity 内置字体。</summary>
     public static class YmFonts
@@ -97,8 +87,22 @@ namespace YesterdaysMe.Game
         public Material CrateBody;
         public Material CrateEdge;
 
-        public Palette()
+        /// <summary>本调色板实际用到的材质。编辑器烘焙关卡时据此把材质存成 .mat 资源，场景才不会内嵌一堆临时材质。</summary>
+        public readonly Dictionary<string, Material> Generated = new Dictionary<string, Material>();
+
+        private readonly bool _preferAssets;
+
+        public Palette() : this(true)
         {
+        }
+
+        /// <summary>
+        /// preferAssets=true：优先用 Resources/Palette 下的材质资源（烘焙后的场景与运行时共用同一份材质）。
+        /// preferAssets=false：强制现建材质，供编辑器生成这些资源本身。
+        /// </summary>
+        public Palette(bool preferAssets)
+        {
+            _preferAssets = preferAssets;
             Floor = Make("Floor", new Color(0.215f, 0.255f, 0.285f), 0.05f, 0.12f);
             FloorAlt = Make("FloorAlt", new Color(0.245f, 0.285f, 0.315f), 0.02f, 0.08f);
             Edge = Emissive("EdgeStrip", new Color(0.10f, 0.22f, 0.24f), new Color(0.16f, 0.52f, 0.55f), 0.35f);
@@ -133,8 +137,19 @@ namespace YesterdaysMe.Game
             CrateEdge = Make("CrateEdge", new Color(0.18f, 0.16f, 0.13f), 0.40f, 0.40f);
         }
 
-        private static Material Make(string name, Color color, float metallic, float smoothness)
+        private Material Make(string name, Color color, float metallic, float smoothness)
         {
+            // 烘焙后的场景引用 Resources/Palette 下的材质资源；找不到时才现建，保证 -nographics 自测与未烘焙工程仍能跑。
+            if (_preferAssets)
+            {
+                Material asset = Resources.Load<Material>("Palette/" + name);
+                if (asset != null)
+                {
+                    Generated[name] = asset;
+                    return asset;
+                }
+            }
+
             // 无图形设备（-nographics 自测）时 Standard shader 不可用：返回 null，让逻辑继续跑。
             Shader shader = Shader.Find("Standard");
             if (shader == null)
@@ -144,41 +159,51 @@ namespace YesterdaysMe.Game
             material.color = color;
             material.SetFloat("_Metallic", metallic);
             material.SetFloat("_Glossiness", smoothness);
+            Generated[name] = material;
             return material;
         }
 
-        private static Material Emissive(string name, Color color, Color emission, float intensity)
+        private Material Emissive(string name, Color color, Color emission, float intensity)
         {
             Material material = Make(name, color, 0.1f, 0.4f);
             if (material == null)
                 return null;
-            material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", emission * intensity);
+            if (!_preferAssets || Resources.Load<Material>("Palette/" + name) == null)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", emission * intensity);
+            }
             return material;
         }
 
-        private static Material Transparent(string name, Color color)
+        private Material Transparent(string name, Color color)
         {
             Material material = Make(name, color, 0.1f, 0.85f);
             if (material == null)
                 return null;
-            material.SetFloat("_Mode", 3f);
-            material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            material.SetInt("_ZWrite", 1);
-            material.DisableKeyword("_ALPHATEST_ON");
-            material.EnableKeyword("_ALPHABLEND_ON");
-            material.renderQueue = 3000;
+            if (!_preferAssets || Resources.Load<Material>("Palette/" + name) == null)
+            {
+                material.SetFloat("_Mode", 3f);
+                material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                material.SetInt("_ZWrite", 1);
+                material.DisableKeyword("_ALPHATEST_ON");
+                material.EnableKeyword("_ALPHABLEND_ON");
+                material.renderQueue = 3000;
+            }
             return material;
         }
 
-        private static Material TransparentEmissive(string name, Color color, Color emission)
+        private Material TransparentEmissive(string name, Color color, Color emission)
         {
             Material material = Transparent(name, color);
             if (material == null)
                 return null;
-            material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", emission);
+            if (!_preferAssets || Resources.Load<Material>("Palette/" + name) == null)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", emission);
+            }
             return material;
         }
     }
@@ -207,8 +232,22 @@ namespace YesterdaysMe.Game
             obj.layer = layer;
             obj.GetComponent<MeshRenderer>().sharedMaterial = material != null ? material : _palette.Wall;
             if (!withCollider)
-                UnityEngine.Object.Destroy(obj.GetComponent<Collider>());
+                Kill(obj.GetComponent<Collider>());
             return obj;
+        }
+
+        /// <summary>
+        /// 删掉装饰物体自带的碰撞体。注意：编辑模式（烘焙场景）下 Destroy 要等帧末且不会真正执行，
+        /// 必须用 DestroyImmediate，否则这些碰撞体全会被存进场景，把玩家卡住。
+        /// </summary>
+        private static void Kill(UnityEngine.Object target)
+        {
+            if (target == null)
+                return;
+            if (Application.isPlaying)
+                UnityEngine.Object.Destroy(target);
+            else
+                UnityEngine.Object.DestroyImmediate(target);
         }
 
         public GameObject Floor(string name, float x0, float x1, float z0, float z1, Material material)
@@ -392,7 +431,7 @@ namespace YesterdaysMe.Game
             obj.transform.rotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
             obj.transform.localScale = new Vector3(radius * 2f, delta.magnitude * 0.5f, radius * 2f);
             obj.layer = 11; // 管线贴墙，2.5D 剖面里一起隐藏
-            UnityEngine.Object.Destroy(obj.GetComponent<Collider>());
+            Kill(obj.GetComponent<Collider>());
             obj.GetComponent<MeshRenderer>().sharedMaterial = material != null ? material : _palette.PipeMetal;
         }
 
@@ -571,53 +610,5 @@ namespace YesterdaysMe.Game
     }
 
     /// <summary>把一个房间里的所有机关与出口集中起来，每帧统一推进，复位时统一清空。</summary>
-    public class RoomRuntime : MonoBehaviour
-    {
-        public readonly List<EchoPlate> Plates = new List<EchoPlate>();
-        public readonly List<Mechanism> Mechanisms = new List<Mechanism>();
-        public readonly List<CrateController> Crates = new List<CrateController>();
-        public ExitZone Exit;
-        public Vector3 Anchor;
-        public float AnchorYaw;
-        public Bounds OverviewBounds;
 
-        public EchoPlate FindPlate(string id)
-        {
-            for (int i = 0; i < Plates.Count; i++)
-            {
-                if (Plates[i].Id == id)
-                    return Plates[i];
-            }
-            return null;
-        }
-
-        private void Update()
-        {
-            if (Time.timeScale <= 0f)
-                return;
-
-            float now = Time.time;
-            for (int i = 0; i < Plates.Count; i++)
-                Plates[i].Tick(now);
-
-            for (int i = 0; i < Mechanisms.Count; i++)
-            {
-                Mechanism mechanism = Mechanisms[i];
-                EchoPlate plate = FindPlate(mechanism.PlateId);
-                mechanism.Tick(plate != null && plate.Pressed, plate != null && plate.WasPressed, now);
-            }
-        }
-
-        public void ResetState()
-        {
-            for (int i = 0; i < Plates.Count; i++)
-                Plates[i].ResetState();
-            for (int i = 0; i < Mechanisms.Count; i++)
-                Mechanisms[i].ResetState();
-            for (int i = 0; i < Crates.Count; i++)
-                Crates[i].ResetState();
-            if (Exit != null)
-                Exit.ResetState();
-        }
-    }
 }
