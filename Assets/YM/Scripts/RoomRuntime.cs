@@ -11,6 +11,7 @@ namespace YesterdaysMe.Game
             public readonly List<Mechanism> Mechanisms = new List<Mechanism>();
             public readonly List<CrateController> Crates = new List<CrateController>();
             public ExitZone Exit;
+            public MirrorLightPuzzle MirrorLight { get; private set; }
             public Vector3 Anchor;
             public float AnchorYaw;
             public Bounds OverviewBounds;
@@ -43,6 +44,7 @@ namespace YesterdaysMe.Game
                 Mechanisms.AddRange(GetComponentsInChildren<Mechanism>(true));
                 Crates.AddRange(GetComponentsInChildren<CrateController>(true));
                 Exit = GetComponentInChildren<ExitZone>(true);
+                MirrorLight = GetComponentInChildren<MirrorLightPuzzle>(true);
             }
 
             private void Update()
@@ -50,6 +52,7 @@ namespace YesterdaysMe.Game
                 if (Time.timeScale <= 0f)
                     return;
 
+                MirrorLight?.Tick();
                 float now = Time.time;
                 for (int i = 0; i < Plates.Count; i++)
                     Plates[i].Tick(now);
@@ -57,6 +60,11 @@ namespace YesterdaysMe.Game
                 for (int i = 0; i < Mechanisms.Count; i++)
                 {
                     Mechanism mechanism = Mechanisms[i];
+                    if (MirrorLight != null && mechanism == MirrorLight.Gate)
+                    {
+                        mechanism.Tick(MirrorLight.ReceiverLit, false, now);
+                        continue;
+                    }
                     EchoPlate plate = FindPlate(mechanism.PlateId);
                     mechanism.Tick(plate != null && plate.Pressed, plate != null && plate.WasPressed, now);
                 }
@@ -64,6 +72,7 @@ namespace YesterdaysMe.Game
 
             public void ResetState()
             {
+                MirrorLight?.ResetState();
                 for (int i = 0; i < Plates.Count; i++)
                     Plates[i].ResetState();
                 for (int i = 0; i < Mechanisms.Count; i++)

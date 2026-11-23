@@ -221,6 +221,7 @@ namespace YesterdaysMe.Game
         }
 
         public Transform Root => _room.transform;
+        internal Palette Materials => _palette;
 
         public GameObject Box(string name, Vector3 center, Vector3 size, Material material, int layer, bool withCollider)
         {

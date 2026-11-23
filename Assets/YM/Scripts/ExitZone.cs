@@ -25,9 +25,7 @@ namespace YesterdaysMe.Game
                 {
                     if (hits[i] != null && hits[i].GetComponentInParent<PlayerActor>() != null)
                     {
-                        _triggered = true;
-                        if (GameApp.Instance != null)
-                            GameApp.Instance.NotifyExitReached();
+                        _triggered = GameApp.Instance != null && GameApp.Instance.NotifyExitReached();
                         return;
                     }
                 }

@@ -13,7 +13,7 @@ using UnityEngine.UI;
 
 namespace YesterdaysMe.Game
 {
-    public class GameApp : MonoBehaviour
+    public partial class GameApp : MonoBehaviour
     {
         public static GameApp Instance { get; private set; }
 
@@ -350,9 +350,10 @@ namespace YesterdaysMe.Game
             LockCursor(false);
             Hud.ShowOverlay("昨日的我",
                 "闭馆后的记录楼。你能把自己的一段脚步留在昨天，\n让影子替你踩住一块板、压下一扇门。\n\nWASD 移动 · 鼠标看 · Space 跳跃\nR 录制 / 保存 · F 开始尝试 · T 重试本轮\nBackspace 清空记录 · Tab 全室总览 · Esc 暂停",
-                "第一人称灰盒 · 两间试玩房：留在昨天 / 错时门廊",
+                "留在昨天 · 错时门廊 · 镜光测试房",
                 ("开始值班", (Action)(() => StartLevel(0))),
                 ("直接看第二关", (Action)(() => StartLevel(1))),
+                ("镜光测试房", (Action)(() => StartLevel(LevelCatalog.MirrorLabIndex))),
                 ("退出", (Action)Quit));
         }
 
@@ -487,7 +488,9 @@ namespace YesterdaysMe.Game
             Hud.SetGameplayVisible(true);
             Hud.SetCrosshairVisible(true);
             Hud.SetLevel(CurrentLevel);
-            Hud.SetHint("WASD 移动 · Space 跳跃 · R 录制/保存 · F 开始尝试 · T 重试 · Backspace 清空 · Tab 总览 · Esc 暂停");
+            Hud.SetHint(Room.MirrorLight != null
+                ? "WASD 移动 · E 取放/翻镜 · R 录制/保存 · F 回放 · T 重试 · Tab 总览 · Esc 暂停"
+                : "WASD 移动 · Space 跳跃 · R 录制/保存 · F 开始尝试 · T 重试 · Backspace 清空 · Tab 总览 · Esc 暂停");
             Hud.SetState(RecState.Prepare, 0f, false, Room);
             if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(false);
             if (Viewmodel != null) Viewmodel.SetVisible(true);
@@ -625,7 +628,7 @@ namespace YesterdaysMe.Game
             {
                 if (OverviewOpen)
                     ToggleOverview();
-                else if (Paused)
+                else if (Paused && !Recording.ReplayBlocked)
                     Resume();
                 else if (!LevelCompleted && !Hud.OverlayVisible)
                     OpenPause();
@@ -633,6 +636,13 @@ namespace YesterdaysMe.Game
 
             if (OverviewOpen || Paused || LevelCompleted || Hud.OverlayVisible)
                 return;
+
+            Recording.Tick(Time.deltaTime);
+            if (Recording.ReplayBlocked)
+                return;
+
+            if (Input.GetKeyDown(KeyCode.E))
+                Recording.UseMirrorLight();
 
             if (Input.GetKeyDown(KeyCode.R))
             {
@@ -675,10 +685,31 @@ namespace YesterdaysMe.Game
             if (Viewmodel != null) Viewmodel.SetVisible(false);
             Hud.ShowOverlay("暂停",
                 "共同时间、移动平台、录制采样和输入都停住了。\n录像仍保留，重试本轮不会清空已经录下的过去。",
-                "Esc 继续 · T 重试本轮 · Backspace 清空本房记录",
+                "Esc 继续 · 返回准备后可重录",
                 ("继续", (Action)Resume),
                 ("重试本轮", (Action)(() => { Resume(); Recording.RetryAttempt(); })),
-                ("清空记录", (Action)(() => { Resume(); Recording.ClearTrack(); })),
+                ("返回准备", (Action)(() => { Recording.ReturnToPrepare(); Resume(); })),
+                ("清空记录", (Action)ConfirmClearRecording),
+                ("返回标题", (Action)ShowTitle));
+        }
+
+        private void ConfirmClearRecording()
+        {
+            Hud.ShowOverlay("清空本房记录？", "这会删除保存的录像。", "",
+                ("取消", (Action)OpenPause),
+                ("确认清空", (Action)(() => { Recording.ClearTrack(); Resume(); })));
+        }
+
+        public void ShowReplayConflict(string reason)
+        {
+            Paused = true;
+            Time.timeScale = 0f;
+            Player.SetInputEnabled(false);
+            LockCursor(false);
+            if (Viewmodel != null) Viewmodel.SetVisible(false);
+            Hud.ShowOverlay("回放中断", reason, "本轮停在发生冲突的时刻",
+                ("返回准备", (Action)(() => { Recording.ReturnToPrepare(); Resume(); })),
+                ("重试本轮", (Action)(() => { Recording.RetryAttempt(); Resume(); })),
                 ("返回标题", (Action)ShowTitle));
         }
 
@@ -826,17 +857,30 @@ namespace YesterdaysMe.Game
 
         // ───────────────────────── 结算 ─────────────────────────
 
-        public void NotifyExitReached()
+        public bool NotifyExitReached()
         {
             if (!InLevel || LevelCompleted)
-                return;
+                return false;
+
+            MirrorLightPuzzle mirror = Room.MirrorLight;
+            if (mirror != null && (Recording.State != RecState.Attempt || !mirror.MountedByEcho ||
+                !mirror.ReceiverLit))
+                return false;
             LevelCompleted = true;
             Recording.NotifyComplete();
             Time.timeScale = 0f;
             LockCursor(false);
             if (Viewmodel != null) Viewmodel.SetVisible(false);
 
-            if (CurrentLevelIndex == 0)
+            if (mirror != null)
+            {
+                Hud.ShowOverlay("镜光测试完成",
+                    "残影装上了镜子，你扣上了灯。\n反射光点亮接收器，镜光门打开。",
+                    "镜光测试房",
+                    ("重玩测试房", (Action)(() => StartLevel(LevelCatalog.MirrorLabIndex))),
+                    ("返回标题", (Action)ShowTitle));
+            }
+            else if (CurrentLevelIndex == 0)
             {
                 Hud.ShowOverlay("交接完成",
                     "桥留在了对岸。\n你回头，昨天的你仍然站在 A 上——\n是你离开时，把桥交给了自己。",
@@ -854,6 +898,7 @@ namespace YesterdaysMe.Game
                     ("重玩本房", (Action)(() => StartLevel(1))),
                     ("返回标题", (Action)ShowTitle));
             }
+            return true;
         }
 
         private void ShowEpilogue()
@@ -1005,6 +1050,8 @@ namespace YesterdaysMe.Game
             yield return WalkToward(new Vector3(43.5f, 0f, 0.5f), 6f);
             yield return WaitUnscaled(0.5f);
             Check("L4 本人进入出口后结算", LevelCompleted);
+
+            yield return RunMirrorLightChecks(Check);
 
             StringBuilder json = new StringBuilder();
             json.Append("{\n  \"pass\": ").Append(pass ? "true" : "false").Append(",\n  \"checks\": [\n");

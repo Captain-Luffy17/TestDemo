@@ -330,14 +330,15 @@ namespace YesterdaysMe.Game
         private void LayoutButtons()
         {
             int count = ButtonRow.childCount;
-            const float width = 196f;
             const float gap = 16f;
+            float width = Mathf.Min(196f, (860f - Mathf.Max(0, count - 1) * gap) / Mathf.Max(1, count));
             float total = count * width + Mathf.Max(0, count - 1) * gap;
             for (int i = 0; i < count; i++)
             {
                 RectTransform rect = (RectTransform)ButtonRow.GetChild(i);
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
                 rect.anchoredPosition = new Vector2(-total * 0.5f + width * 0.5f + i * (width + gap), 0f);
             }
         }
@@ -353,7 +354,11 @@ namespace YesterdaysMe.Game
         private void ClearButtons()
         {
             for (int i = ButtonRow.childCount - 1; i >= 0; i--)
-                Destroy(ButtonRow.GetChild(i).gameObject);
+            {
+                Transform button = ButtonRow.GetChild(i);
+                button.SetParent(null, false);
+                Destroy(button.gameObject);
+            }
         }
 
         private void AddButton(string label, Action click, bool primary)

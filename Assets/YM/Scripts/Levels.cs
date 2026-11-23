@@ -9,10 +9,13 @@ namespace YesterdaysMe.Game
 {
     public static class LevelCatalog
     {
+        public const int MirrorLabIndex = 2;
+
         public static readonly LevelDef[] All =
         {
             BuildL1(),
-            BuildL4()
+            BuildL4(),
+            MirrorLightRoom.Create()
         };
 
         private static LevelDef BuildL1()
