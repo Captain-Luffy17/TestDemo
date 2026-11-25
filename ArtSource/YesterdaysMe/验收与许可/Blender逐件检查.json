@@ -1,0 +1,621 @@
+{
+ "A01": {
+  "meshes": 11,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "A_建筑/A01_渗水混凝土墙板.blend"
+ },
+ "A02": {
+  "meshes": 6,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A02_窄缝遮光墙.blend"
+ },
+ "A03": {
+  "meshes": 11,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A03_磨砂观察窗.blend"
+ },
+ "A04": {
+  "meshes": 4,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 2,
+  "blend": "A_建筑/A04_潮湿水泥地坪.blend"
+ },
+ "A05": {
+  "meshes": 13,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A05_维修走廊旧地砖.blend"
+ },
+ "A06": {
+  "meshes": 27,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "A_建筑/A06_架空钢格栅台面.blend"
+ },
+ "A07": {
+  "meshes": 6,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A07_三阶短楼梯.blend"
+ },
+ "A08": {
+  "meshes": 22,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A08_折返坡道模块.blend"
+ },
+ "A09": {
+  "meshes": 8,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A09_磨损访客栏杆.blend"
+ },
+ "A10": {
+  "meshes": 54,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A10_仓库隔离网.blend"
+ },
+ "A11": {
+  "meshes": 52,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "A_建筑/A11_固定横桥.blend"
+ },
+ "A12": {
+  "meshes": 12,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "A_建筑/A12_候车台岸唇.blend"
+ },
+ "A13": {
+  "meshes": 6,
+  "controls": [
+   "CTRL_Ceiling_L",
+   "CTRL_Ceiling_R"
+  ],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "A_建筑/A13_可淡出顶板.blend"
+ },
+ "A14": {
+  "meshes": 8,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "A_建筑/A14_铆接承重柱.blend"
+ },
+ "A15": {
+  "meshes": 5,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "A_建筑/A15_等候凹室模块.blend"
+ },
+ "D01": {
+  "meshes": 16,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "D_废墟陈设/D01_破裂墙体与外露钢筋.blend"
+ },
+ "D02": {
+  "meshes": 37,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "D_废墟陈设/D02_碎石堆.blend"
+ },
+ "D03": {
+  "meshes": 13,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 8,
+  "blend": "D_废墟陈设/D03_倒塌横梁.blend"
+ },
+ "D04": {
+  "meshes": 10,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "D_废墟陈设/D04_布罩废弃推床.blend"
+ },
+ "D05": {
+  "meshes": 22,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "D_废墟陈设/D05_生锈储物柜.blend"
+ },
+ "D06": {
+  "meshes": 13,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 10,
+  "blend": "D_废墟陈设/D06_护笼吊灯.blend"
+ },
+ "D07": {
+  "meshes": 16,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "D_废墟陈设/D07_法兰蒸汽管.blend"
+ },
+ "D08": {
+  "meshes": 6,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "D_废墟陈设/D08_下垂电缆.blend"
+ },
+ "D09": {
+  "meshes": 21,
+  "controls": [
+   "CTRL_Impeller"
+  ],
+  "animated": [
+   "CTRL_Impeller"
+  ],
+  "sockets": [],
+  "packed_images": 8,
+  "blend": "D_废墟陈设/D09_通风扇与防护圈.blend"
+ },
+ "D10": {
+  "meshes": 8,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "D_废墟陈设/D10_弯折金属椅.blend"
+ },
+ "D11": {
+  "meshes": 16,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "D_废墟陈设/D11_排水篦子.blend"
+ },
+ "D12": {
+  "meshes": 24,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "D_废墟陈设/D12_破木托盘.blend"
+ },
+ "D13": {
+  "meshes": 8,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 5,
+  "blend": "D_废墟陈设/D13_旧归还票根.blend"
+ },
+ "D14": {
+  "meshes": 7,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "D_废墟陈设/D14_值班工作桌.blend"
+ },
+ "D15": {
+  "meshes": 7,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "D_废墟陈设/D15_废弃玻璃展柜.blend"
+ },
+ "D16": {
+  "meshes": 10,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "D_废墟陈设/D16_绝缘子与铜线槽.blend"
+ },
+ "M01": {
+  "meshes": 38,
+  "controls": [
+   "CTRL_Tread"
+  ],
+  "animated": [
+   "CTRL_Tread"
+  ],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "M_机关/M01_回声压力板.blend"
+ },
+ "M02": {
+  "meshes": 38,
+  "controls": [
+   "CTRL_Tread"
+  ],
+  "animated": [
+   "CTRL_Tread"
+  ],
+  "sockets": [],
+  "packed_images": 7,
+  "blend": "M_机关/M02_转换板 A.blend"
+ },
+ "M03": {
+  "meshes": 38,
+  "controls": [
+   "CTRL_Tread"
+  ],
+  "animated": [
+   "CTRL_Tread"
+  ],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "M_机关/M03_持续占位板 B.blend"
+ },
+ "M04": {
+  "meshes": 38,
+  "controls": [
+   "CTRL_Tread"
+  ],
+  "animated": [
+   "CTRL_Tread"
+  ],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "M_机关/M04_准行呼车板 C.blend"
+ },
+ "M05": {
+  "meshes": 33,
+  "controls": [
+   "CTRL_WeighDeck",
+   "CTRL_DialNeedle"
+  ],
+  "animated": [
+   "CTRL_WeighDeck",
+   "CTRL_DialNeedle"
+  ],
+  "sockets": [],
+  "packed_images": 15,
+  "blend": "M_机关/M05_重量秤 W.blend"
+ },
+ "M06": {
+  "meshes": 21,
+  "controls": [
+   "CTRL_BridgeLeaf1",
+   "CTRL_BridgeLeaf2",
+   "CTRL_BridgeLeaf3"
+  ],
+  "animated": [
+   "CTRL_BridgeLeaf2",
+   "CTRL_BridgeLeaf3"
+  ],
+  "sockets": [],
+  "packed_images": 8,
+  "blend": "M_机关/M06_伸缩桥与收纳匣.blend"
+ },
+ "M07": {
+  "meshes": 37,
+  "controls": [
+   "CTRL_DoorLeaf"
+  ],
+  "animated": [
+   "CTRL_DoorLeaf"
+  ],
+  "sockets": [],
+  "packed_images": 11,
+  "blend": "M_机关/M07_检修落闸 GA.blend"
+ },
+ "M08": {
+  "meshes": 38,
+  "controls": [
+   "CTRL_DoorLeaf"
+  ],
+  "animated": [
+   "CTRL_DoorLeaf"
+  ],
+  "sockets": [],
+  "packed_images": 11,
+  "blend": "M_机关/M08_上坡落闸 GB.blend"
+ },
+ "M09": {
+  "meshes": 34,
+  "controls": [
+   "CTRL_DoorLeaf"
+  ],
+  "animated": [
+   "CTRL_DoorLeaf"
+  ],
+  "sockets": [],
+  "packed_images": 11,
+  "blend": "M_机关/M09_观察室出口门.blend"
+ },
+ "M10": {
+  "meshes": 14,
+  "controls": [
+   "CTRL_Indicator_L",
+   "CTRL_Indicator_W",
+   "CTRL_Indicator_B",
+   "CTRL_Indicator_A"
+  ],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 10,
+  "blend": "M_机关/M10_门旁条件指示盘.blend"
+ },
+ "M11": {
+  "meshes": 23,
+  "controls": [
+   "CTRL_Contact_L",
+   "CTRL_Contact_R"
+  ],
+  "animated": [
+   "CTRL_Contact_L",
+   "CTRL_Contact_R"
+  ],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "M_机关/M11_分流继电器柜.blend"
+ },
+ "M12": {
+  "meshes": 11,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "M_机关/M12_箱轨与终端止挡.blend"
+ },
+ "M13": {
+  "meshes": 31,
+  "controls": [
+   "CTRL_Carrier"
+  ],
+  "animated": [
+   "CTRL_Carrier"
+  ],
+  "sockets": [
+   "SOCKET_BoardingEdge"
+  ],
+  "packed_images": 10,
+  "blend": "M_机关/M13_跨井渡车.blend"
+ },
+ "M14": {
+  "meshes": 9,
+  "controls": [
+   "CTRL_BrakeJaw_L",
+   "CTRL_BrakeJaw_R"
+  ],
+  "animated": [
+   "CTRL_BrakeJaw_L",
+   "CTRL_BrakeJaw_R"
+  ],
+  "sockets": [],
+  "packed_images": 10,
+  "blend": "M_机关/M14_货运制动钳.blend"
+ },
+ "M15": {
+  "meshes": 5,
+  "controls": [
+   "CTRL_Semaphore"
+  ],
+  "animated": [
+   "CTRL_Semaphore"
+  ],
+  "sockets": [],
+  "packed_images": 8,
+  "blend": "M_机关/M15_岸边准行旗灯.blend"
+ },
+ "M16": {
+  "meshes": 41,
+  "controls": [
+   "CTRL_Tread"
+  ],
+  "animated": [
+   "CTRL_Tread"
+  ],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "M_机关/M16_供电锁存板.blend"
+ },
+ "M17": {
+  "meshes": 41,
+  "controls": [
+   "CTRL_Tread"
+  ],
+  "animated": [
+   "CTRL_Tread"
+  ],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "M_机关/M17_制动释放板.blend"
+ },
+ "P01": {
+  "meshes": 57,
+  "controls": [
+   "CTRL_OpticalHead"
+  ],
+  "animated": [],
+  "sockets": [
+   "SOCKET_Grip",
+   "SOCKET_BeamOrigin",
+   "SOCKET_Dock"
+  ],
+  "packed_images": 13,
+  "blend": "P_道具/P01_便携值班手电.blend"
+ },
+ "P02": {
+  "meshes": 18,
+  "controls": [
+   "CTRL_Latch_L",
+   "CTRL_Latch_R"
+  ],
+  "animated": [
+   "CTRL_Latch_L",
+   "CTRL_Latch_R"
+  ],
+  "sockets": [
+   "SOCKET_LampFit"
+  ],
+  "packed_images": 9,
+  "blend": "P_道具/P02_工作灯扣座 L.blend"
+ },
+ "P03": {
+  "meshes": 10,
+  "controls": [],
+  "animated": [],
+  "sockets": [
+   "SOCKET_MirrorFace",
+   "SOCKET_Tongue"
+  ],
+  "packed_images": 8,
+  "blend": "P_道具/P03_可携反射镜片.blend"
+ },
+ "P04": {
+  "meshes": 42,
+  "controls": [
+   "CTRL_MirrorYoke"
+  ],
+  "animated": [
+   "CTRL_MirrorYoke"
+  ],
+  "sockets": [
+   "SOCKET_GlassFit"
+  ],
+  "packed_images": 10,
+  "blend": "P_道具/P04_定向镜架 M.blend"
+ },
+ "P05": {
+  "meshes": 14,
+  "controls": [],
+  "animated": [],
+  "sockets": [
+   "SOCKET_HitCenter"
+  ],
+  "packed_images": 10,
+  "blend": "P_道具/P05_光敏接收器.blend"
+ },
+ "P06": {
+  "meshes": 10,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 6,
+  "blend": "P_道具/P06_镜片运输箱.blend"
+ },
+ "P07": {
+  "meshes": 39,
+  "controls": [
+   "CTRL_Wheel_L1",
+   "CTRL_Wheel_L2",
+   "CTRL_Wheel_R1",
+   "CTRL_Wheel_R2"
+  ],
+  "animated": [],
+  "sockets": [
+   "SOCKET_PushGrip"
+  ],
+  "packed_images": 16,
+  "blend": "P_道具/P07_07 号轨道推箱.blend"
+ },
+ "P08": {
+  "meshes": 14,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 9,
+  "blend": "P_道具/P08_双灯记录对讲机.blend"
+ },
+ "P09": {
+  "meshes": 4,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 4,
+  "blend": "P_道具/P09_门缝反光导引片.blend"
+ },
+ "V01": {
+  "meshes": 62,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 13,
+  "blend": "V_光和残影/V01_手电近场光锥.blend"
+ },
+ "V02": {
+  "meshes": 56,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 10,
+  "blend": "V_光和残影/V02_镜架单次折光.blend"
+ },
+ "V03": {
+  "meshes": 2,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 3,
+  "blend": "V_光和残影/V03_偏离目标的墙面光斑.blend"
+ },
+ "V04": {
+  "meshes": 4,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 3,
+  "blend": "V_光和残影/V04_晨光门缝.blend"
+ },
+ "V05": {
+  "meshes": 9,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 0,
+  "blend": "V_光和残影/V05_影子轮廓与脚步残留.blend"
+ },
+ "V06": {
+  "meshes": 66,
+  "controls": [],
+  "animated": [],
+  "sockets": [],
+  "packed_images": 10,
+  "blend": "V_光和残影/V06_雾尘与吊灯光柱.blend"
+ }
+}
