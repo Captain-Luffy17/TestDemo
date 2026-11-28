@@ -10,6 +10,7 @@ namespace YesterdaysMe.Game
             public float ActionLength = 0.55f;
 
             private Transform _anchor;
+            private GameObject _lantern;
             private Light _lamp;
             private Material _glassMaterial;
             private Color _glassBase;
@@ -58,6 +59,7 @@ namespace YesterdaysMe.Game
 
                 // 挂灯
                 GameObject lantern = new GameObject("Lantern");
+                _lantern = lantern;
                 lantern.transform.SetParent(anchor.transform, false);
                 lantern.transform.localPosition = new Vector3(0.02f, 0.02f, -0.12f);
                 Part("Lantern Cap", lantern.transform, new Vector3(0f, 0.15f, 0f), new Vector3(0.18f, 0.05f, 0.18f),
@@ -133,6 +135,12 @@ namespace YesterdaysMe.Game
             public void SetVisible(bool visible)
             {
                 gameObject.SetActive(visible);
+            }
+
+            public void SetPropHeld(bool held)
+            {
+                if (_lantern.activeSelf == held)
+                    _lantern.SetActive(!held);
             }
 
             public void SetMoving(float speed)

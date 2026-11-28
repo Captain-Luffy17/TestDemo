@@ -560,15 +560,6 @@ namespace YesterdaysMe.Game
             crate.MaxX = maxX;
             crate.Body = body;
 
-            for (int i = 0; i < 4; i++)
-            {
-                float dx = (i % 2 == 0 ? -1f : 1f) * size.x * 0.46f;
-                float dz = (i < 2 ? -1f : 1f) * size.z * 0.46f;
-                Box("Crate brace " + id + " " + i, center + new Vector3(dx, 0f, dz),
-                    new Vector3(0.07f, size.y, 0.07f), _palette.CrateEdge, 0, false);
-            }
-            Box("Crate band " + id, center + Vector3.up * size.y * 0.22f,
-                new Vector3(size.x + 0.02f, 0.08f, size.z + 0.02f), _palette.LampWarm, 0, false);
             _room.Crates.Add(crate);
             return crate;
         }

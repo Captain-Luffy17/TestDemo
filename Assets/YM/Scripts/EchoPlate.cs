@@ -13,6 +13,13 @@ namespace YesterdaysMe.Game
             public Material OnMaterial;
             public Material OffMaterial;
             public Light Lamp;
+            public Transform Tread;
+            public Transform Dial;
+            public float RequiredCrateCenterTolerance;
+            private Vector3 _treadRest;
+            private Quaternion _dialRest;
+            private float _depression;
+            private bool _poseStored;
             public bool CrateOnly;   // 重量板：只接受可推箱，不接受人和影子
 
             public bool Pressed { get; private set; }
@@ -38,7 +45,9 @@ namespace YesterdaysMe.Game
                     if (hit == null) continue;
                     if (CrateOnly)
                     {
-                        if (hit.GetComponentInParent<CrateController>() != null)
+                        CrateController crate = hit.GetComponentInParent<CrateController>();
+                        if (crate != null && (RequiredCrateCenterTolerance <= 0f ||
+                            Mathf.Abs(crate.transform.position.x - SurfaceCenter.x) <= RequiredCrateCenterTolerance))
                         {
                             pressed = true;
                             break;
@@ -61,6 +70,8 @@ namespace YesterdaysMe.Game
                 }
 
                 Pressed = pressed;
+                _depression = Mathf.MoveTowards(_depression, pressed ? 1f : 0f, Time.deltaTime * 9f);
+                UpdatePose();
                 if (pressed)
                     WasPressed = true;
 
@@ -73,9 +84,27 @@ namespace YesterdaysMe.Game
                 }
             }
 
+            private void UpdatePose()
+            {
+                if (Tread == null)
+                    return;
+                if (!_poseStored)
+                {
+                    _treadRest = Tread.position;
+                    if (Dial != null)
+                        _dialRest = Dial.rotation;
+                    _poseStored = true;
+                }
+                Tread.position = _treadRest + Vector3.down * (_depression * 0.045f);
+                if (Dial != null)
+                    Dial.rotation = Quaternion.AngleAxis(-110f * _depression, Vector3.forward) * _dialRest;
+            }
+
             public void ResetState()
             {
                 Pressed = false;
+                _depression = 0f;
+                UpdatePose();
                 WasPressed = false;
                 if (TopRenderer != null)
                     TopRenderer.sharedMaterial = OffMaterial;

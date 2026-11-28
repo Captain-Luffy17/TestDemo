@@ -67,6 +67,14 @@ namespace YesterdaysMe.Game
                 }
 
                 float dt = Time.deltaTime;
+                FerryPlatform ferry = GameApp.Instance != null && GameApp.Instance.Room != null
+                    ? GameApp.Instance.Room.Ferry : null;
+                if (ferry != null && dt > 0f)
+                {
+                    Vector3 transport = ferry.Advance(this, dt);
+                    if (transport.sqrMagnitude > 0f)
+                        _cc.Move(transport);
+                }
                 bool moving = false;
                 if (_inputEnabled && dt > 0f)
                 {

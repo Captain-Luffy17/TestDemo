@@ -254,7 +254,7 @@ namespace YesterdaysMe.Game
                 string stateText = plate.CrateOnly
                     ? (plate.Pressed ? "有箱" : "无箱")
                     : (plate.Pressed ? "有人" : plate.Released ? "已松开" : "无人");
-                builder.AppendFormat("{0} {1}：{2}\n", plate.Id, plate.CrateOnly ? "重量板" : "回声板", stateText);
+                builder.AppendFormat("{0} {1}：{2}\n", plate.Id, plate.Label, stateText);
             }
             for (int i = 0; i < room.Mechanisms.Count; i++)
             {

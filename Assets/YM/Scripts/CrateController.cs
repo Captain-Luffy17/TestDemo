@@ -10,6 +10,8 @@ namespace YesterdaysMe.Game
             public float Speed = 2.2f;
             public Rigidbody Body;
             public Vector3 StartPosition;
+            public Transform[] Wheels;
+            private Quaternion[] _restWheels;
 
             private float _push;
 
@@ -32,9 +34,25 @@ namespace YesterdaysMe.Game
                 Vector3 position = transform.position;
                 position.x = Mathf.Clamp(position.x + _push * Speed * Time.deltaTime, MinX, MaxX);
                 transform.position = position;
+                RollWheels();
                 if (Body != null)
                     Body.position = position;
                 _push = Mathf.MoveTowards(_push, 0f, Time.deltaTime * 5f);
+            }
+
+            private void RollWheels()
+            {
+                if (Wheels == null || Wheels.Length == 0)
+                    return;
+                if (_restWheels == null)
+                {
+                    _restWheels = new Quaternion[Wheels.Length];
+                    for (int i = 0; i < Wheels.Length; i++)
+                        _restWheels[i] = Wheels[i].rotation;
+                }
+                float angle = -(transform.position.x - StartPosition.x) / 0.15f * Mathf.Rad2Deg;
+                for (int i = 0; i < Wheels.Length; i++)
+                    Wheels[i].rotation = Quaternion.AngleAxis(angle, Vector3.forward) * _restWheels[i];
             }
 
             public void ResetState()
@@ -43,6 +61,7 @@ namespace YesterdaysMe.Game
                 if (Body != null)
                     Body.position = StartPosition;
                 _push = 0f;
+                RollWheels();
             }
         }
 }

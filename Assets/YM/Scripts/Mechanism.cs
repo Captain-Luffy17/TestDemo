@@ -23,6 +23,10 @@ namespace YesterdaysMe.Game
             public Material IndicatorClosed;
             public Material IndicatorOpen;
             public float Speed = 3.2f;
+            public bool HoldClearAtThreshold;
+            public Transform[] BridgeLeaves;
+            public Vector3[] LeafStart;
+            public Vector3[] LeafEnd;
 
             public bool IsOpen { get; private set; }
 
@@ -30,10 +34,16 @@ namespace YesterdaysMe.Game
             private bool _latched;
             private float _lastPressedAt = -999f;
             private Material _lastMaterial;
+            private Bounds _threshold;
+            private float _bridgeProgress;
+            private BoxCollider _bodyCollider;
 
             private void Awake()
             {
                 _closedPosition = transform.position;
+                _bodyCollider = GetComponent<BoxCollider>();
+                _threshold = _bodyCollider.bounds;
+                _threshold.Expand(new Vector3(0.42f, 0f, 0f));
             }
 
             public void Tick(bool pressed, bool wasPressed, float now)
@@ -76,16 +86,40 @@ namespace YesterdaysMe.Game
             {
                 if (Time.timeScale <= 0f)
                     return;
-                // 直接移动 transform：运动学刚体的 MovePosition 会等到物理步才生效，
-                // 在灰盒里容易出现“状态已开、门还没升起来”的视觉错位。
+                if (BridgeLeaves != null && BridgeLeaves.Length > 0)
+                {
+                    _bridgeProgress = Mathf.MoveTowards(_bridgeProgress, IsOpen ? 1f : 0f,
+                        Speed / OpenOffset.magnitude * Time.deltaTime);
+                    PositionBridgeLeaves();
+                    return;
+                }
+
                 Vector3 target = _closedPosition + (IsOpen ? OpenOffset : Vector3.zero);
+                PlayerActor player = GameApp.Instance != null ? GameApp.Instance.Player : null;
+                if (!IsOpen && HoldClearAtThreshold && player != null)
+                {
+                    Bounds actor = player.GetComponent<CharacterController>().bounds;
+                    // Continue closing above the player, then wait for the doorway to clear.
+                    if (_threshold.Intersects(actor) && _bodyCollider.bounds.min.y >= actor.max.y - 0.08f)
+                        target.y = Mathf.Min(transform.position.y, _closedPosition.y + actor.max.y - _threshold.min.y + 0.08f);
+                }
                 transform.position = Vector3.MoveTowards(transform.position, target, Speed * Time.deltaTime);
+            }
+
+            private void PositionBridgeLeaves()
+            {
+                float travel = Mathf.SmoothStep(0f, 1f, _bridgeProgress);
+                for (int i = 0; i < BridgeLeaves.Length; i++)
+                    BridgeLeaves[i].position = Vector3.Lerp(LeafStart[i], LeafEnd[i], travel);
             }
 
             public void ResetState()
             {
                 IsOpen = false;
                 _latched = false;
+                _bridgeProgress = 0f;
+                if (BridgeLeaves != null && BridgeLeaves.Length > 0)
+                    PositionBridgeLeaves();
                 _lastPressedAt = -999f;
                 transform.position = _closedPosition;
                 if (BodyRigidbody != null)

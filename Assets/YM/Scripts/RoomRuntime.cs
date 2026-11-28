@@ -12,9 +12,12 @@ namespace YesterdaysMe.Game
             public readonly List<CrateController> Crates = new List<CrateController>();
             public ExitZone Exit;
             public MirrorLightPuzzle MirrorLight { get; private set; }
+            public FerryPlatform Ferry { get; private set; }
+            public RelayFeedback Relay { get; private set; }
             public Vector3 Anchor;
             public float AnchorYaw;
             public Bounds OverviewBounds;
+            public bool InteractionArtBaked;
 
             public EchoPlate FindPlate(string id)
             {
@@ -45,6 +48,8 @@ namespace YesterdaysMe.Game
                 Crates.AddRange(GetComponentsInChildren<CrateController>(true));
                 Exit = GetComponentInChildren<ExitZone>(true);
                 MirrorLight = GetComponentInChildren<MirrorLightPuzzle>(true);
+                Ferry = GetComponentInChildren<FerryPlatform>(true);
+                Relay = GetComponentInChildren<RelayFeedback>(true);
             }
 
             private void Update()
@@ -56,6 +61,7 @@ namespace YesterdaysMe.Game
                 float now = Time.time;
                 for (int i = 0; i < Plates.Count; i++)
                     Plates[i].Tick(now);
+                Relay?.Tick();
 
                 for (int i = 0; i < Mechanisms.Count; i++)
                 {
@@ -73,8 +79,10 @@ namespace YesterdaysMe.Game
             public void ResetState()
             {
                 MirrorLight?.ResetState();
+                Relay?.ResetState();
                 for (int i = 0; i < Plates.Count; i++)
                     Plates[i].ResetState();
+                Ferry?.ResetState();
                 for (int i = 0; i < Mechanisms.Count; i++)
                     Mechanisms[i].ResetState();
                 for (int i = 0; i < Crates.Count; i++)

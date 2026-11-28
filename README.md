@@ -1,5 +1,16 @@
 # YesterdaysMe 录制回放 Demo
 
+## 模型交互优化版
+
+打开 `Assets/YM/Scenes/PlayableDemo.unity` 进入试玩。主菜单有「开始值班」（L1）、「直接看第二关」（L4）、「镜光测试房」和「渡车测试台」。
+
+- 镜光测试房接入手电、灯座、镜片、镜架、接收器、镜片箱和窄缝墙。拿取与就位使用短过渡。灯座卡扣闭合后从实际灯口出光，光照中反射面与接收器后才开门。
+- L1 的回声板带踏面运动，伸缩桥三节与各自的碰撞体一起移动。
+- L4 的转换板带动继电器与线路灯，真实门框固定，门叶移动。货箱沿双轨行进，轮子按移动距离滚动，箱靠近秤位才带动秤面和指针。
+- 渡车测试台使用独立发车板，踩板后走上同高的甲板，随车抵岸再走下。按 Tab 暂停，按 T 复位。此台验证模型与玩家的承载接口，L7 的录制和多板时序留给正式关卡。
+
+交互资产的 FBX 和 Unity 材质位于 `Assets/YM/Resources/InteractionArt`。模型来自 [Yiyan 美术交付 c9ff7f1](https://github.com/Captain-Luffy17/TestDemo/tree/c9ff7f1e705d4ca9447e106aac0136bd449cdaae/ArtSource/YesterdaysMe)，材质使用从 FBX 提取的基础颜色贴图。要在 Scene 视图中编辑这版关卡，请用项目对应的 Unity 执行 `YesterdaysMe > Bake > 2 - Bake All Levels`。试玩时遇到旧的 L1／L4 场景，会用这版布局生成房间。
+
 ## 镜光测试房
 
 打开 `Assets/YM/Scenes/PlayableDemo.unity` 并点击 Play，在标题页选择「镜光测试房」。

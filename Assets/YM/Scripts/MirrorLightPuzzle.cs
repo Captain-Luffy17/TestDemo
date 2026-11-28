@@ -36,11 +36,22 @@ namespace YesterdaysMe.Game
         private const int SolidLayers = (1 << 0) | (1 << 11); // Default and Cutaway walls.
 
         public BoxCollider Mirror;
+        public Transform MirrorModel;
+        public Transform MirrorTongue;
         public Transform MirrorHome;
+        public Transform Yoke;
         public Transform Rack;
         public Transform Lamp;
         public Transform LampHome;
         public Transform Socket;
+        public Transform LampGrip;
+        public Transform LampDock;
+        public Transform BeamOrigin;
+        public Transform LeftLatch;
+        public Transform RightLatch;
+        public Renderer LampLens;
+        public Material LampLensOff;
+        public Material LampLensOn;
         public Collider Receiver;
         public Renderer ReceiverFace;
         public Material ReceiverOff;
@@ -49,6 +60,22 @@ namespace YesterdaysMe.Game
         public Transform IncidentBeam;
         public Transform ReflectedBeam;
         public Mechanism Gate;
+        public Light ImpactLight;
+
+        private const float PickupTime = 0.18f;
+        private const float SeatingTime = 0.30f;
+        private const float LatchTime = 0.10f;
+        private const float TurnTime = 0.24f;
+        private PropMotion _mirrorMotion;
+        private PropMotion _lampMotion;
+        private Quaternion _rackRest;
+        private Quaternion _leftRest;
+        private Quaternion _rightRest;
+        private float _turnAngle;
+        private float _latch;
+        private static readonly Vector3 MirrorGrip = new Vector3(0f, 0.44f, -0.037f);
+        private bool _configured;
+        private Transform _playerHandView;
 
         private enum MirrorLocation { Home, Player, Echo, Rack }
         private MirrorLocation _mirrorLocation;
@@ -60,11 +87,26 @@ namespace YesterdaysMe.Game
         public bool ReceiverLit { get; private set; }
         public bool MirrorMounted => _mirrorLocation == MirrorLocation.Rack;
         public bool MountedByEcho { get; private set; }
-        public bool LampDocked => _lampDocked;
+        public bool LampDocked => _lampDocked && !_lampMotion.Moving && _latch >= 1f;
+        public bool MirrorSeated => MirrorMounted && !_mirrorMotion.Moving;
+
+        private void Configure()
+        {
+            if (_configured)
+                return;
+
+            _rackRest = Yoke.rotation;
+            _leftRest = LeftLatch.rotation;
+            _rightRest = RightLatch.rotation;
+            _configured = true;
+        }
 
         public void Use(Transform actor, bool recording, out MirrorCommand? command, out string message)
         {
             command = null;
+            PlayerActor player = actor.GetComponent<PlayerActor>();
+            if (player != null && player.Camera != null)
+                _playerHandView = player.Camera.transform;
             if (WithinReach(actor.position, MirrorHome.position))
             {
                 UseMirror(MirrorAction.Take, actor, out command, out message);
@@ -87,6 +129,7 @@ namespace YesterdaysMe.Game
                 else
                 {
                     _lampCarrier = actor;
+                    _lampMotion.Begin(Lamp, PickupTime, 0.10f);
                     message = "已拿工作灯 · 到灯座 L 按 E 扣灯";
                 }
                 return;
@@ -99,8 +142,8 @@ namespace YesterdaysMe.Game
                 {
                     _lampDocked = true;
                     _lampCarrier = null;
-                    Lamp.SetPositionAndRotation(Socket.position, Socket.rotation);
-                    message = "工作灯已扣入 L";
+                    _lampMotion.Begin(Lamp, SeatingTime, 0.18f);
+                    message = "工作灯正在入座";
                 }
                 return;
             }
@@ -139,6 +182,7 @@ namespace YesterdaysMe.Game
                     }
                     _mirrorLocation = echo ? MirrorLocation.Echo : MirrorLocation.Player;
                     _mirrorCarrier = actor;
+                    _mirrorMotion.Begin(MirrorModel, PickupTime, 0.19f);
                     message = "已拿镜子 · 到镜架 M 按 E 插镜";
                     return true;
                 case MirrorAction.Insert:
@@ -150,8 +194,8 @@ namespace YesterdaysMe.Game
                     _mirrorCarrier = null;
                     _mirrorLocation = MirrorLocation.Rack;
                     MountedByEcho = echo;
-                    SeatMirror();
-                    message = "已插镜 · 再按 E 可翻转镜面";
+                    _mirrorMotion.Begin(MirrorModel, SeatingTime, 0.27f);
+                    message = "镜片插入 M · 再按 E 可翻转镜面";
                     return true;
                 case MirrorAction.Turn:
                     if (!MirrorMounted)
@@ -160,7 +204,6 @@ namespace YesterdaysMe.Game
                         return false;
                     }
                     _mirrorTurned = !_mirrorTurned;
-                    SeatMirror();
                     message = _mirrorTurned ? "镜架 M · 反向档" : "镜架 M · 接收器档";
                     return true;
                 default:
@@ -174,31 +217,74 @@ namespace YesterdaysMe.Game
             return ((position + Vector3.up) - target).sqrMagnitude <= Reach * Reach;
         }
 
-        private void SeatMirror()
+        private void UpdateProps()
         {
-            Quaternion rotation = Rack.rotation * Quaternion.Euler(0f, _mirrorTurned ? 45f : -45f, 0f);
-            Mirror.transform.SetPositionAndRotation(Rack.position, rotation);
-            Mirror.enabled = true;
-            Physics.SyncTransforms();
-        }
+            TickLatch();
 
-        private void LateUpdate()
-        {
+            float target = _mirrorTurned ? 90f : 0f;
+            _turnAngle = Mathf.MoveTowards(_turnAngle, target, 90f / TurnTime * Time.deltaTime);
+            Quaternion rackRotation = Quaternion.AngleAxis(_turnAngle, Vector3.up) * _rackRest;
+            Yoke.rotation = rackRotation;
+            Quaternion mirrorRotation = rackRotation * Quaternion.Euler(90f, 0f, 0f);
+
             if (_mirrorCarrier != null)
-                Carry(Mirror.transform, _mirrorCarrier, -0.36f);
+            {
+                Transform view = _mirrorLocation == MirrorLocation.Player ? _playerHandView : null;
+                Pose held = HeldPose(_mirrorCarrier, view, true);
+                held.position -= held.rotation * MirrorGrip;
+                _mirrorMotion.Apply(MirrorModel, held);
+            }
+            else if (MirrorMounted)
+            {
+                Pose fit = InteractionArt.Fit(MirrorModel, MirrorTongue, Rack.position, mirrorRotation);
+                _mirrorMotion.Apply(MirrorModel, fit);
+            }
+
             if (_lampCarrier != null)
-                Carry(Lamp, _lampCarrier, 0.36f);
+            {
+                Pose held = HeldPose(_lampCarrier, _playerHandView, false);
+                _lampMotion.Apply(Lamp, InteractionArt.Fit(Lamp, LampGrip, held.position, held.rotation));
+            }
+            else if (_lampDocked)
+            {
+                _lampMotion.Apply(Lamp, InteractionArt.Fit(Lamp, LampDock, Socket.position, Socket.rotation));
+            }
+            Mirror.enabled = MirrorSeated;
         }
 
-        private static void Carry(Transform item, Transform actor, float side)
+        private void TickLatch()
         {
-            item.SetPositionAndRotation(actor.position + actor.right * side + actor.forward * 0.63f + Vector3.up * 1.18f,
-                actor.rotation);
+            float target = _lampDocked && !_lampMotion.Moving ? 1f : 0f;
+            _latch = Mathf.MoveTowards(_latch, target, Time.deltaTime / LatchTime);
+            SetLatchPose();
+        }
+
+        private void SetLatchPose()
+        {
+            float spread = Mathf.Lerp(42f, 0f, _latch);
+            LeftLatch.rotation = Quaternion.AngleAxis(-spread, Socket.forward) * _leftRest;
+            RightLatch.rotation = Quaternion.AngleAxis(spread, Socket.forward) * _rightRest;
+        }
+
+        private static Pose HeldPose(Transform actor, Transform view, bool mirror)
+        {
+            float side = mirror ? -1f : 1f;
+            if (view != null)
+            {
+                return new Pose(view.TransformPoint(new Vector3(side * 0.40f, mirror ? -0.49f : -0.32f, 0.73f)),
+                    view.rotation * Quaternion.Euler(mirror ? 24f : -4f, mirror ? -28f : 5f, mirror ? -19f : 0f));
+            }
+            return new Pose(actor.TransformPoint(new Vector3(side * 0.39f, 1.16f, 0.56f)), actor.rotation);
         }
 
         public void Tick()
         {
-            if (!_lampDocked)
+            Configure();
+            UpdateProps();
+            Physics.SyncTransforms();
+            LampLens.sharedMaterial = LampDocked ? LampLensOn : LampLensOff;
+            ImpactLight.enabled = false;
+            if (!LampDocked)
             {
                 SetBeam(IncidentBeam, Vector3.zero, Vector3.zero);
                 SetBeam(ReflectedBeam, Vector3.zero, Vector3.zero);
@@ -206,13 +292,13 @@ namespace YesterdaysMe.Game
                 return;
             }
 
-            Vector3 origin = Socket.position + Socket.forward * 0.22f;
-            Vector3 incoming = Socket.forward;
+            Vector3 origin = BeamOrigin.position;
+            Vector3 incoming = Lamp.forward;
             bool hit = Physics.Raycast(origin, incoming, out RaycastHit entry, RayLength, SolidLayers,
                 QueryTriggerInteraction.Ignore);
             SetBeam(IncidentBeam, origin, hit ? entry.point : origin + incoming * RayLength);
 
-            if (!hit || entry.collider != Mirror || !MirrorMounted)
+            if (!hit || entry.collider != Mirror || !MirrorSeated || Vector3.Dot(entry.normal, MirrorModel.forward) < 0.9f)
             {
                 SetBeam(ReflectedBeam, Vector3.zero, Vector3.zero);
                 SetReceiver(false);
@@ -224,7 +310,13 @@ namespace YesterdaysMe.Game
             bool hitReflected = Physics.Raycast(bounce, reflected, out RaycastHit exit, RayLength, SolidLayers,
                 QueryTriggerInteraction.Ignore);
             SetBeam(ReflectedBeam, entry.point, hitReflected ? exit.point : bounce + reflected * RayLength);
-            SetReceiver(hitReflected && exit.collider == Receiver);
+            bool lit = hitReflected && exit.collider == Receiver;
+            if (hitReflected && !lit)
+            {
+                ImpactLight.transform.position = exit.point + exit.normal * 0.08f;
+                ImpactLight.enabled = true;
+            }
+            SetReceiver(lit);
         }
 
         private static void SetBeam(Transform beam, Vector3 start, Vector3 end)
@@ -256,10 +348,21 @@ namespace YesterdaysMe.Game
             _lampDocked = false;
             _mirrorTurned = false;
             MountedByEcho = false;
+            Configure();
+            _mirrorMotion = default;
+            _lampMotion = default;
+            _turnAngle = 0f;
+            _latch = 0f;
+            Yoke.rotation = _rackRest;
+            SetLatchPose();
             Mirror.enabled = false;
-            Mirror.transform.SetPositionAndRotation(MirrorHome.position, MirrorHome.rotation);
+            MirrorModel.SetPositionAndRotation(MirrorHome.position, MirrorHome.rotation);
             Lamp.SetPositionAndRotation(LampHome.position, LampHome.rotation);
-            Tick();
+            ImpactLight.enabled = false;
+            LampLens.sharedMaterial = LampLensOff;
+            SetBeam(IncidentBeam, Vector3.zero, Vector3.zero);
+            SetBeam(ReflectedBeam, Vector3.zero, Vector3.zero);
+            SetReceiver(false);
         }
     }
 }

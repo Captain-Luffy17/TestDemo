@@ -71,6 +71,7 @@ namespace YesterdaysMe.Game.EditorTools
                 room.Anchor = level.Anchor;
                 room.AnchorYaw = level.AnchorYaw;
                 room.OverviewBounds = level.OverviewBounds;
+                room.InteractionArtBaked = true;
 
                 RoomBuilder builder = new RoomBuilder(room, new Palette());
                 level.Build(builder);

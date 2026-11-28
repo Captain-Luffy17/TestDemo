@@ -10,12 +10,14 @@ namespace YesterdaysMe.Game
     public static class LevelCatalog
     {
         public const int MirrorLabIndex = 2;
+        public const int FerryLabIndex = 3;
 
         public static readonly LevelDef[] All =
         {
             BuildL1(),
             BuildL4(),
-            MirrorLightRoom.Create()
+            MirrorLightRoom.Create(),
+            FerryLab.Create()
         };
 
         private static LevelDef BuildL1()
@@ -45,12 +47,13 @@ namespace YesterdaysMe.Game
                     // 回声板与玻璃：两条路看得见彼此，但不能互相替代
                     b.Glass("Spur Glass A", -3f, 3f, -5.15f, -5f, 2.6f);
                     b.Glass("Spur Glass B", 5f, 6f, -5.15f, -5f, 2.6f);
-                    b.Plate("A", "回声板", new Vector3(1.8f, 0.09f, -8.6f), new Vector2(2.2f, 2.0f));
+                    InteractionMechanisms.FitPlate(b,
+                        b.Plate("A", "回声板", new Vector3(1.8f, 0.09f, -8.6f), new Vector2(2.2f, 2.0f)), "M01");
 
                     // 桥：收回时藏在起点地板下，展开时跨过缺口
                     b.Box("Bridge Pocket", new Vector3(6.6f, -0.55f, 0f), new Vector3(7f, 0.5f, 3.2f), null, 0, true);
-                    b.Bridge("BR", "缺口桥", new Vector3(6.5f, -0.22f, 0f),
-                        new Vector3(6.6f, 0.36f, 3.0f), "A", new Vector3(6.5f, 0f, 0f));
+                    InteractionMechanisms.FitBridge(b, b.Bridge("BR", "缺口桥", new Vector3(6.5f, -0.22f, 0f),
+                        new Vector3(6.6f, 0.36f, 3.0f), "A", new Vector3(6.5f, 0f, 0f)));
 
                     // 出口
                     b.Exit("出口", new Vector3(27f, 1.5f, 0f), new Vector3(2.4f, 3f, 3.2f));
@@ -139,25 +142,28 @@ namespace YesterdaysMe.Game
                     b.Wall("End Wall", 44f, 44.4f, -3f, 1f, 3.2f, null);
 
                     // 观察廊的重量板 A
-                    b.Plate("A", "普通回声板", new Vector3(13f, 0.09f, -5f), new Vector2(2.2f, 2.0f));
+                    EchoPlate circuitPlate = InteractionMechanisms.FitPlate(b,
+                        b.Plate("A", "转换板", new Vector3(13f, 0.09f, -5f), new Vector2(2.2f, 2.0f)), "M02");
 
                     // 两扇门：门一“压住才开”，门二“压过再松开才开”
-                    b.Gate("G1", "门一", new Vector3(16f, 1.5f, -1f), new Vector3(0.5f, 3f, 4f),
-                        "A", PlateMode.Pressed, 0.9f);
-                    b.Gate("G2", "门二", new Vector3(23.5f, 1.5f, -1f), new Vector3(0.5f, 3f, 4f),
-                        "A", PlateMode.ReleasedOnce, 0f);
+                    InteractionMechanisms.FitGate(b, b.Gate("G1", "门一", new Vector3(16f, 1.5f, -1f),
+                        new Vector3(0.5f, 3f, 4f), "A", PlateMode.Pressed, 0.9f), "M07");
+                    InteractionMechanisms.FitGate(b, b.Gate("G2", "门二", new Vector3(23.5f, 1.5f, -1f),
+                        new Vector3(0.5f, 3f, 4f), "A", PlateMode.ReleasedOnce, 0f), "M08");
 
                     // 货区：唯一货物箱 + 重量板 W + 门三
-                    b.Crate("07", new Vector3(33.0f, 0.61f, -1f), new Vector3(1.2f, 1.0f, 1.2f), 32.5f, 37.4f);
+                    InteractionMechanisms.FitCrate(b,
+                        b.Crate("07", new Vector3(33.0f, 0.61f, -1f), new Vector3(1.22f, 1.0f, 0.86f), 32.5f, 37.4f));
                     EchoPlate weight = b.Plate("W", "重量板", new Vector3(37.5f, 0.09f, -1f), new Vector2(2.4f, 2.0f));
                     weight.CrateOnly = true;
-                    b.Gate("G3", "门三", new Vector3(40.5f, 1.5f, -1f), new Vector3(0.5f, 3f, 4f),
-                        "W", PlateMode.Pressed, 0.5f);
+                    weight.RequiredCrateCenterTolerance = 0.55f;
+                    InteractionMechanisms.FitPlate(b, weight, "M05");
+                    InteractionMechanisms.FitGate(b, b.Gate("G3", "门三", new Vector3(40.5f, 1.5f, -1f),
+                        new Vector3(0.5f, 3f, 4f), "W", PlateMode.Pressed, 0.5f), "M09");
                     b.Exit("出口", new Vector3(42.5f, 1.5f, -1f), new Vector3(2.2f, 3f, 3.4f));
 
                     // 凹室与货区之间的视觉分隔
                     b.Box("Alcove Bench", new Vector3(19.7f, 0.25f, 0.5f), new Vector3(3.2f, 0.5f, 0.7f), null, 0, true);
-                    b.Box("Cargo Rail", new Vector3(35f, 0.03f, -0.98f), new Vector3(10f, 0.06f, 0.1f), null, 0, false);
 
                     // 观察廊上方的第二层：楼梯与高架走道
                     b.Stairs("Watch Stairs", new Vector3(9f, 0f, -7.2f), 10, 0.32f, 0.30f, 1.4f, true, null);
@@ -167,15 +173,7 @@ namespace YesterdaysMe.Game
                     b.Window("Cargo Window", 30f, 40f, 1.2f, 2.8f, -6.98f, null);
                     b.Pipe("North Pipe A", new Vector3(9f, 2.75f, 0.78f), new Vector3(44f, 2.75f, 0.78f), 0.08f, null);
                     b.Pipe("North Pipe B", new Vector3(9f, 2.50f, 0.62f), new Vector3(44f, 2.50f, 0.62f), 0.05f, null);
-                    b.Pipe("Relay Cable", new Vector3(13f, 2.70f, -3.28f), new Vector3(24f, 2.70f, -3.28f), 0.05f, null);
-                    b.Pipe("Relay Drop A", new Vector3(16f, 2.70f, -3.28f), new Vector3(16f, 3.05f, -3.28f), 0.04f, null);
-                    b.Pipe("Relay Drop B", new Vector3(23.5f, 2.70f, -3.28f), new Vector3(23.5f, 3.05f, -3.28f), 0.04f, null);
-
-                    // 配电盘：A / 门一 / 门二 的灯
-                    b.Panel("Relay Panel", new Vector3(19.0f, 2.2f, -3.30f), new Vector3(1.6f, 1.2f, 0.06f), null);
-                    b.Box("Relay Lamp A", new Vector3(18.5f, 2.45f, -3.35f), new Vector3(0.22f, 0.12f, 0.04f), null, 0, false);
-                    b.Box("Relay Lamp B", new Vector3(19.0f, 2.45f, -3.35f), new Vector3(0.22f, 0.12f, 0.04f), null, 0, false);
-                    b.Box("Relay Lamp C", new Vector3(19.5f, 2.45f, -3.35f), new Vector3(0.22f, 0.12f, 0.04f), null, 0, false);
+                    InteractionMechanisms.FitRelay(b, circuitPlate);
 
                     // 货区道具
                     b.Locker("Start Lockers", new Vector3(1.6f, 0f, 0.3f), 2.8f, 2.1f, 0.5f);
