@@ -3,13 +3,7 @@ using UnityEngine;
 
 namespace YesterdaysMe.Game
 {
-    public enum RecState
-    {
-        Prepare,
-        Recording,
-        Attempt,
-        Complete
-    }
+    public enum RecState { Prepare, Recording, Attempt, Complete }
 
     public struct RecordedFrame
     {
@@ -22,79 +16,133 @@ namespace YesterdaysMe.Game
     {
         public const float MaxDuration = 20f;
         public const float SampleInterval = 0.02f;
+        private static readonly string[] Numbers = { "Ⅰ", "Ⅱ", "Ⅲ" };
 
-        private struct TimedMirrorCommand
+        private struct RecordedAction
         {
             public float Time;
-            public MirrorCommand Command;
+            public MirrorCommand? Mirror;
+            public CrateController Crate;
         }
 
-        private readonly List<RecordedFrame> _draftFrames = new List<RecordedFrame>();
-        private readonly List<TimedMirrorCommand> _draftCommands = new List<TimedMirrorCommand>();
-        private readonly List<RecordedFrame> _savedFrames = new List<RecordedFrame>();
-        private readonly List<TimedMirrorCommand> _savedCommands = new List<TimedMirrorCommand>();
+        private sealed class Track
+        {
+            public readonly List<RecordedFrame> Frames = new List<RecordedFrame>();
+            public readonly List<RecordedAction> Actions = new List<RecordedAction>();
+            public int NextAction;
+
+            public RecordedFrame At(float time)
+            {
+                int low = 0;
+                int high = Frames.Count - 1;
+                while (high - low > 1)
+                {
+                    int middle = (low + high) / 2;
+                    if (Frames[middle].Time < time)
+                        low = middle;
+                    else
+                        high = middle;
+                }
+                RecordedFrame a = Frames[low];
+                RecordedFrame b = Frames[high];
+                float t = Mathf.InverseLerp(a.Time, b.Time, time);
+                return new RecordedFrame
+                {
+                    Position = Vector3.Lerp(a.Position, b.Position, t),
+                    Rotation = Quaternion.Slerp(a.Rotation, b.Rotation, t)
+                };
+            }
+        }
+
+        private Track _draft = new Track();
+        private readonly List<Track> _saved = new List<Track>();
+        private GhostActor[] _ghosts;
         private float _sampleClock;
-        private int _nextCommand;
 
         public RoomRuntime Room { get; private set; }
         public PlayerActor Player { get; private set; }
-        public GhostActor Ghost { get; private set; }
+        public GhostActor Ghost => _ghosts[0];
+        public IReadOnlyList<GhostActor> Ghosts => _ghosts;
         public GameApp App { get; private set; }
         public RecState State { get; private set; } = RecState.Prepare;
         public float Elapsed { get; private set; }
-        public bool HasTrack => _savedFrames.Count > 1;
+        public int TrackCount => _saved.Count;
+        public int Capacity => Mathf.Clamp(Room != null ? Room.TrackCapacity : 1, 1, Numbers.Length);
+        public bool HasTrack => TrackCount > 0;
         public bool ReplayBlocked { get; private set; }
 
-        public void Setup(GameApp app, PlayerActor player, GhostActor ghost)
+        public void Setup(GameApp app, PlayerActor player, GhostActor[] ghosts)
         {
             App = app;
             Player = player;
-            Ghost = ghost;
+            _ghosts = ghosts;
         }
 
         public void BindRoom(RoomRuntime room)
         {
             Room = room;
-            _savedFrames.Clear();
-            _savedCommands.Clear();
-            _draftFrames.Clear();
-            _draftCommands.Clear();
-            Ghost.SetPresent(false);
-            ReplayBlocked = false;
-            State = RecState.Prepare;
-            Elapsed = 0f;
+            _saved.Clear();
+            ReturnToPrepare();
         }
 
         public void Tick(float deltaTime)
         {
-            if (deltaTime <= 0f || ReplayBlocked)
+            if (deltaTime <= 0f || ReplayBlocked || (State != RecState.Recording && State != RecState.Attempt))
                 return;
 
-            if (State == RecState.Recording)
-            {
-                Elapsed = Mathf.Min(Elapsed + deltaTime, MaxDuration);
-                _sampleClock += deltaTime;
-                if (_sampleClock >= SampleInterval)
-                {
-                    _sampleClock %= SampleInterval;
-                    Sample();
-                }
+            bool recording = State == RecState.Recording;
+            AdvanceReplay(recording ? Mathf.Min(Elapsed + deltaTime, MaxDuration) : Elapsed + deltaTime);
+            if (!recording || ReplayBlocked)
+                return;
 
-                if (Elapsed >= MaxDuration)
-                {
-                    if (CanSave())
-                        SaveDraft("20 秒已到 · 自动保存");
-                    else
-                    {
-                        ReturnToPrepare();
-                        App.Toast("20 秒已到 · 结束位置不安全或记录过短，本段作废");
-                    }
-                }
-            }
-            else if (State == RecState.Attempt)
+            _sampleClock += deltaTime;
+            if (_sampleClock >= SampleInterval)
             {
-                AdvanceReplay(Elapsed + deltaTime);
+                _sampleClock %= SampleInterval;
+                Sample();
             }
+
+            if (Elapsed < MaxDuration)
+                return;
+
+            if (_draft.Frames.Count > 1 && Player.StandingOnStaticGround())
+                SaveDraft();
+            else
+            {
+                ReturnToPrepare();
+                App.Toast("20 秒已到 · 本段结束位置不安全，已保留之前的记录");
+            }
+        }
+
+        public void UseInteraction()
+        {
+            if (ReplayBlocked || State == RecState.Complete)
+                return;
+
+            if (Room.MirrorLight != null && Room.MirrorLight.IsNearStation(Player.transform.position))
+            {
+                UseMirrorLight();
+                return;
+            }
+
+            foreach (CrateController crate in Room.Crates)
+            {
+                if (!crate.GuidedPush || !crate.NearHandle(Player.transform.position))
+                    continue;
+                bool started = crate.BeginGuidedPush(Player.transform.position, out string reason);
+                if (started && State == RecState.Recording)
+                {
+                    Sample();
+                    _draft.Actions.Add(new RecordedAction { Time = Elapsed, Crate = crate });
+                }
+                App.Toast(reason);
+                return;
+            }
+
+            if (Room.MirrorLight != null)
+                UseMirrorLight();
+            else if (Room.Crates.Exists(crate => crate.GuidedPush))
+                App.Toast("从 07 号箱的把手一侧靠近，按 E 推到秤位");
         }
 
         public void UseMirrorLight()
@@ -107,76 +155,71 @@ namespace YesterdaysMe.Game
             if (recording && command.HasValue)
             {
                 Sample();
-                _draftCommands.Add(new TimedMirrorCommand { Time = Elapsed, Command = command.Value });
+                _draft.Actions.Add(new RecordedAction { Time = Elapsed, Mirror = command.Value });
             }
             App.Toast(message);
         }
 
         public void ToggleRecord()
         {
-            switch (State)
-            {
-                case RecState.Recording:
-                    TrySave();
-                    break;
-                case RecState.Prepare:
-                    BeginRecording();
-                    break;
-                case RecState.Attempt:
-                    App.Toast("正式尝试中不能录制 · 从暂停菜单返回准备");
-                    break;
-            }
+            if (State == RecState.Recording)
+                TrySave();
+            else if (State == RecState.Prepare)
+                BeginRecording();
+            else if (State == RecState.Attempt)
+                App.Toast("正式尝试中不能录制 · 从暂停菜单返回准备");
         }
 
         public void BeginRecording()
         {
             if (State == RecState.Complete)
                 return;
+            if (Capacity > 1 && TrackCount == Capacity)
+            {
+                App.Toast("记录已满 · 返回准备后按 Backspace 撤回最后一段");
+                return;
+            }
 
             ReturnToPrepare();
             State = RecState.Recording;
             _sampleClock = 0f;
+            StartGhosts();
             App.LockCursor(true);
             Sample();
-            App.Toast("录制中 · 站到静止地面按 R 保存（最长 20 秒）");
+            App.Toast($"录制 {Numbers[ReplayCount]} · 站在静止地面按 R 保存（最长 20 秒）");
         }
 
         public bool TrySave()
         {
-            if (State != RecState.Recording)
+            if (State != RecState.Recording || ReplayBlocked)
                 return false;
-
             if (!Player.StandingOnStaticGround())
             {
-                App.Toast("需要站在静止地面才能保存 · 桥面和门都不算");
+                App.Toast("需要站在静止地面才能保存");
                 return false;
             }
 
             Sample();
-            if (_draftFrames.Count < 2)
+            if (_draft.Frames.Count < 2)
             {
                 App.Toast("这段太短，再走两步");
                 return false;
             }
 
-            SaveDraft("Ⅰ 已保存 · 按 F 开始尝试");
+            SaveDraft();
             return true;
         }
 
-        private bool CanSave()
-        {
-            return _draftFrames.Count > 1 && Player.StandingOnStaticGround();
-        }
-
-        private void SaveDraft(string message)
+        private void SaveDraft()
         {
             Sample();
-            _savedFrames.Clear();
-            _savedFrames.AddRange(_draftFrames);
-            _savedCommands.Clear();
-            _savedCommands.AddRange(_draftCommands);
+            if (Capacity == 1)
+                _saved.Clear();
+            _saved.Add(_draft);
+            int count = TrackCount;
             ReturnToPrepare();
-            App.Toast(message);
+            App.Toast(count < Capacity ? $"{Numbers[count - 1]} 已保存 · R 录下一段，F 试玩"
+                : $"{Numbers[count - 1]} 已保存 · 按 F 开始尝试");
         }
 
         public void ReturnToPrepare()
@@ -184,12 +227,14 @@ namespace YesterdaysMe.Game
             ReplayBlocked = false;
             State = RecState.Prepare;
             Elapsed = 0f;
-            _nextCommand = 0;
-            _draftFrames.Clear();
-            _draftCommands.Clear();
-            Ghost.SetPresent(false);
+            _draft = new Track();
+            foreach (Track track in _saved)
+                track.NextAction = 0;
+            foreach (GhostActor ghost in _ghosts)
+                ghost.SetPresent(false);
             Room.ResetState();
             Player.Teleport(Room.Anchor, Room.AnchorYaw);
+            Physics.SyncTransforms();
         }
 
         public void BeginAttempt()
@@ -208,35 +253,41 @@ namespace YesterdaysMe.Game
             }
 
             ReturnToPrepare();
-            Ghost.SetPresent(true);
             State = RecState.Attempt;
-            ApplyGhostAt(0f);
+            StartGhosts();
             App.LockCursor(true);
-            App.Toast("尝试开始 · 过去的你从 0 秒出发");
+            App.Toast("尝试开始 · 所有残影从同一时刻出发");
         }
 
         public void RetryAttempt()
         {
             if (State == RecState.Complete)
                 return;
-            if (!HasTrack)
+            if (State == RecState.Recording || !HasTrack)
+                ReturnToPrepare();
+            if (HasTrack)
+                BeginAttempt();
+            App.Toast("本轮已重试 · 已保存录像保留");
+        }
+
+        public void UndoLastTrack()
+        {
+            if (State != RecState.Prepare || !HasTrack)
             {
-                App.Toast("还没有记录可以重放");
+                App.Toast("返回准备后才能撤回最后一段");
                 return;
             }
-            if (State == RecState.Recording)
-                ReturnToPrepare();
-            BeginAttempt();
-            App.Toast("本轮已重试 · 录像保留");
+
+            _saved.RemoveAt(TrackCount - 1);
+            ReturnToPrepare();
+            App.Toast($"已撤回 {Numbers[TrackCount]}");
         }
 
         public void ClearTrack()
         {
             if (State == RecState.Complete)
                 return;
-
-            _savedFrames.Clear();
-            _savedCommands.Clear();
+            _saved.Clear();
             ReturnToPrepare();
             App.Toast("本房记录已清空");
         }
@@ -245,9 +296,6 @@ namespace YesterdaysMe.Game
         {
             State = RecState.Complete;
             Player.SetInputEnabled(false);
-            Ghost.SetPresent(HasTrack);
-            if (HasTrack)
-                ApplyGhostAt(Elapsed);
         }
 
         public void NotifyFell()
@@ -257,11 +305,28 @@ namespace YesterdaysMe.Game
                 ReturnToPrepare();
                 App.Toast("这段录像作废（中途跌落）");
             }
+            else if (Room.Ferry != null && State == RecState.Attempt)
+            {
+                RetryAttempt();
+            }
             else
             {
                 Player.Teleport(Room.Anchor, Room.AnchorYaw);
                 App.Toast("你回到了起点 · 本轮录像保留");
             }
+        }
+
+        private int ReplayCount => State == RecState.Recording && Capacity == 1 ? 0 : TrackCount;
+
+        private void StartGhosts()
+        {
+            for (int i = 0; i < ReplayCount; i++)
+            {
+                RecordedFrame start = _saved[i].At(0f);
+                _ghosts[i].Apply(start.Position, start.Rotation);
+                _ghosts[i].SetPresent(true);
+            }
+            Physics.SyncTransforms();
         }
 
         private void Sample()
@@ -272,47 +337,82 @@ namespace YesterdaysMe.Game
                 Position = Player.transform.position,
                 Rotation = Player.transform.rotation
             };
-            if (_draftFrames.Count > 0 && _draftFrames[_draftFrames.Count - 1].Time == frame.Time)
-                _draftFrames[_draftFrames.Count - 1] = frame;
+            List<RecordedFrame> frames = _draft.Frames;
+            if (frames.Count > 0 && frames[frames.Count - 1].Time == frame.Time)
+                frames[frames.Count - 1] = frame;
             else
-                _draftFrames.Add(frame);
+                frames.Add(frame);
         }
 
         private void AdvanceReplay(float nextTime)
         {
-            while (_nextCommand < _savedCommands.Count && _savedCommands[_nextCommand].Time <= nextTime)
+            while (FindNextAction(nextTime, out int index))
             {
-                TimedMirrorCommand step = _savedCommands[_nextCommand++];
-                ApplyGhostAt(step.Time);
+                Track track = _saved[index];
+                RecordedAction action = track.Actions[track.NextAction];
+                if (!MoveGhosts(action.Time))
+                    return;
+                track.NextAction++;
+                Elapsed = action.Time;
+                Transform actor = _ghosts[index].transform;
                 string reason = "本房缺少镜光机关";
-                if (Room.MirrorLight != null &&
-                    Room.MirrorLight.TryApply(step.Command, Ghost.transform, true, out reason))
-                    continue;
-
-                Elapsed = step.Time;
-                ReplayBlocked = true;
-                App.ShowReplayConflict($"影子 Ⅰ · {step.Command.ObjectId} → {step.Command.TargetId}\n{reason}");
-                return;
+                bool applied = action.Mirror.HasValue
+                    ? Room.MirrorLight != null && Room.MirrorLight.TryApply(action.Mirror.Value, actor, true, out reason)
+                    : action.Crate.BeginGuidedPush(actor.position, out reason);
+                if (!applied)
+                {
+                    Block(index, action.Mirror.HasValue ? action.Mirror.Value.ObjectId : "箱 07", reason);
+                    return;
+                }
             }
 
-            Elapsed = nextTime;
-            ApplyGhostAt(Elapsed);
+            if (MoveGhosts(nextTime))
+                Elapsed = nextTime;
         }
 
-        private void ApplyGhostAt(float time)
+        private bool FindNextAction(float limit, out int index)
         {
-            RecordedFrame first = _savedFrames[0];
-            RecordedFrame last = _savedFrames[_savedFrames.Count - 1];
-            float t = Mathf.Clamp(time, first.Time, last.Time);
-            int index = 1;
-            while (index < _savedFrames.Count - 1 && _savedFrames[index].Time < t)
-                index++;
+            index = -1;
+            float next = float.PositiveInfinity;
+            for (int i = 0; i < ReplayCount; i++)
+            {
+                Track track = _saved[i];
+                if (track.NextAction == track.Actions.Count)
+                    continue;
+                float time = track.Actions[track.NextAction].Time;
+                if (time <= limit && time < next)
+                {
+                    next = time;
+                    index = i;
+                }
+            }
+            return index >= 0;
+        }
 
-            RecordedFrame a = _savedFrames[index - 1];
-            RecordedFrame b = _savedFrames[index];
-            float between = Mathf.InverseLerp(a.Time, b.Time, t);
-            Ghost.Apply(Vector3.Lerp(a.Position, b.Position, between),
-                Quaternion.Slerp(a.Rotation, b.Rotation, between));
+        private bool MoveGhosts(float time)
+        {
+            for (int i = 0; i < ReplayCount; i++)
+            {
+                RecordedFrame target = _saved[i].At(time);
+                Mechanism barrier = Room.BlockingGate(_ghosts[i].transform.position, target.Position);
+                if (barrier != null)
+                {
+                    Block(i, barrier.Id, "门叶挡住了当时的路线 · 检查 " + barrier.PlateId);
+                    return false;
+                }
+            }
+            for (int i = 0; i < ReplayCount; i++)
+            {
+                RecordedFrame target = _saved[i].At(time);
+                _ghosts[i].Apply(target.Position, target.Rotation);
+            }
+            return true;
+        }
+
+        private void Block(int index, string item, string reason)
+        {
+            ReplayBlocked = true;
+            App.ShowReplayConflict($"影子 {Numbers[index]} · {item}\n{reason}");
         }
     }
 }

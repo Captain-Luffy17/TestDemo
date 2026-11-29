@@ -17,7 +17,9 @@ namespace YesterdaysMe.Game
             BuildL1(),
             BuildL4(),
             MirrorLightRoom.Create(),
-            FerryLab.Create()
+            FerryLab.Create(), StoryRooms.Prologue(), StoryRooms.LightRoom(), StoryRooms.TwoFloors(),
+            StoryRooms.WeightRoom(), StoryRooms.SecondEcho(), StoryRooms.FerryRoom(),
+            StoryRooms.Finale(false), StoryRooms.Finale(true), StoryRooms.Epilogue()
         };
 
         private static LevelDef BuildL1()
@@ -25,6 +27,7 @@ namespace YesterdaysMe.Game
             return new LevelDef
             {
                 Id = "L1",
+                NextLevelId = "L2",
                 Title = "一 · 留在昨天",
                 Subtitle = "中继大厅",
                 Objective = "你离开踏板，桥就收回去。\n把“走到 A 并留下”录下来，让昨天的自己替你踩住它。\n出口在对岸右侧；左侧楼梯通往观察廊。",
@@ -49,6 +52,14 @@ namespace YesterdaysMe.Game
                     b.Glass("Spur Glass B", 5f, 6f, -5.15f, -5f, 2.6f);
                     InteractionMechanisms.FitPlate(b,
                         b.Plate("A", "回声板", new Vector3(1.8f, 0.09f, -8.6f), new Vector2(2.2f, 2.0f)), "M01");
+
+                    Transform intercom = InteractionArt.Place("P08", b.Root, new Vector3(2.95f, 0.96f, -10.35f),
+                        Quaternion.identity, Vector3.one);
+                    InteractionIndicators indicators = intercom.gameObject.AddComponent<InteractionIndicators>();
+                    indicators.RecordingLamp = b.NewLight("Intercom REC", new Vector3(2.83f, 1.17f, -10.2f),
+                        new Color(1f, 0.3f, 0.18f), 1.35f, 1.7f);
+                    indicators.PlaybackLamp = b.NewLight("Intercom PLAY", new Vector3(3.07f, 1.17f, -10.2f),
+                        new Color(0.28f, 0.97f, 1f), 1.35f, 1.7f);
 
                     // 桥：收回时藏在起点地板下，展开时跨过缺口
                     b.Box("Bridge Pocket", new Vector3(6.6f, -0.55f, 0f), new Vector3(7f, 0.5f, 3.2f), null, 0, true);
@@ -116,6 +127,7 @@ namespace YesterdaysMe.Game
             return new LevelDef
             {
                 Id = "L4",
+                NextLevelId = "L5",
                 Title = "二 · 错时门廊",
                 Subtitle = "两条玻璃廊 + 货区",
                 Objective = "两扇门共用一条电路：\nA 被压住，门一开；A 压过再松开，门二才开。\n录制时在 A 上多站几秒，再用货箱压住重量板 W，门三才开。",
@@ -173,7 +185,7 @@ namespace YesterdaysMe.Game
                     b.Window("Cargo Window", 30f, 40f, 1.2f, 2.8f, -6.98f, null);
                     b.Pipe("North Pipe A", new Vector3(9f, 2.75f, 0.78f), new Vector3(44f, 2.75f, 0.78f), 0.08f, null);
                     b.Pipe("North Pipe B", new Vector3(9f, 2.50f, 0.62f), new Vector3(44f, 2.50f, 0.62f), 0.05f, null);
-                    InteractionMechanisms.FitRelay(b, circuitPlate);
+                    InteractionMechanisms.FitRelay(b, circuitPlate, new Vector3(19.8f, 1.20f, -3.02f), 3.70f);
 
                     // 货区道具
                     b.Locker("Start Lockers", new Vector3(1.6f, 0f, 0.3f), 2.8f, 2.1f, 0.5f);

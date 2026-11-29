@@ -72,22 +72,22 @@ namespace YesterdaysMe.Game
                 new Vector2(24f, -16f), new Vector2(592f, 40f), 30, Paper, TextAnchor.UpperLeft);
             LevelTitle.fontStyle = FontStyle.Bold;
             Objective = Label(left, "Objective", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(24f, -62f), new Vector2(592f, 122f), 20, new Color(0.72f, 0.82f, 0.88f),
+                new Vector2(24f, -62f), new Vector2(592f, 125f), 20, new Color(0.72f, 0.82f, 0.88f),
                 TextAnchor.UpperLeft);
             Objective.lineSpacing = 1.2f;
 
             // 右上：模式、计时、机关状态
             RectTransform right = Panel(gameplay.transform, "Status Panel", new Vector2(1f, 1f), new Vector2(-28f, -28f),
-                new Vector2(430f, 224f), new Color(0.035f, 0.06f, 0.08f, 0.78f));
+                new Vector2(430f, 258f), new Color(0.035f, 0.06f, 0.08f, 0.78f));
             ModeText = Label(right, "Mode", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(22f, -16f), new Vector2(210f, 34f), 24, Cyan, TextAnchor.UpperLeft);
             ModeText.fontStyle = FontStyle.Bold;
             TimerText = Label(right, "Timer", new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-22f, -16f), new Vector2(190f, 34f), 23, Paper, TextAnchor.UpperRight);
             StatusText = Label(right, "Machines", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(22f, -58f), new Vector2(386f, 152f), 19, new Color(0.72f, 0.82f, 0.88f),
+                new Vector2(22f, -58f), new Vector2(386f, 192f), 19, new Color(0.72f, 0.82f, 0.88f),
                 TextAnchor.UpperLeft);
-            StatusText.lineSpacing = 1.3f;
+            StatusText.lineSpacing = 1.14f;
 
             // 底部：操作提示
             RectTransform hintBar = Panel(gameplay.transform, "Hint Bar", new Vector2(0.5f, 0f), new Vector2(0f, 18f),
@@ -205,7 +205,7 @@ namespace YesterdaysMe.Game
                 Crosshair.enabled = visible;
         }
 
-        public void SetState(RecState state, float elapsed, bool hasTrack, RoomRuntime room)
+        public void SetState(RecState state, float elapsed, int trackCount, RoomRuntime room)
         {
             string mode;
             Color modeColor;
@@ -224,7 +224,7 @@ namespace YesterdaysMe.Game
                     modeColor = new Color(0.45f, 1f, 0.6f);
                     break;
                 default:
-                    mode = hasTrack ? "已保存 · 准备" : "准备";
+                    mode = trackCount > 0 ? "已保存 · 准备" : "准备";
                     modeColor = Amber;
                     break;
             }
@@ -236,7 +236,7 @@ namespace YesterdaysMe.Game
             else if (state == RecState.Attempt)
                 TimerText.text = string.Format("{0:0.0}s", elapsed);
             else
-                TimerText.text = hasTrack ? "Ⅰ 已存" : "无记录";
+                TimerText.text = trackCount > 0 ? $"已存 {trackCount}/{room.TrackCapacity} 段" : "无记录";
             TimerText.color = state == RecState.Recording && elapsed > RecordingSystem.MaxDuration - 3f
                 ? new Color(1f, 0.45f, 0.38f)
                 : Paper;
@@ -262,6 +262,10 @@ namespace YesterdaysMe.Game
                 builder.AppendFormat("{0} {1}：{2}\n", mechanism.Id, mechanism.Label,
                     mechanism.IsOpen ? "开" : "关");
             }
+            if (room.Ferry != null && room.Ferry.Scheduled)
+                builder.AppendLine(room.Ferry.Status());
+            if (room.Goals != null)
+                builder.AppendLine(room.Goals.Status());
             StatusText.text = builder.ToString().TrimEnd();
         }
 

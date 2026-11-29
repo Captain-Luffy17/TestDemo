@@ -46,7 +46,7 @@ namespace YesterdaysMe.Game
                     if (CrateOnly)
                     {
                         CrateController crate = hit.GetComponentInParent<CrateController>();
-                        if (crate != null && (RequiredCrateCenterTolerance <= 0f ||
+                        if (crate != null && (!crate.GuidedPush || crate.Seated) && (RequiredCrateCenterTolerance <= 0f ||
                             Mathf.Abs(crate.transform.position.x - SurfaceCenter.x) <= RequiredCrateCenterTolerance))
                         {
                             pressed = true;

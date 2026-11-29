@@ -73,10 +73,9 @@ namespace YesterdaysMe.Game
             bridge.GetComponent<BoxCollider>().enabled = false;
         }
 
-        public static void FitRelay(RoomBuilder builder, EchoPlate source)
+        public static void FitRelay(RoomBuilder builder, EchoPlate source, Vector3 position, float branchLength)
         {
             Palette m = builder.Materials;
-            Vector3 position = new Vector3(19.8f, 1.20f, -3.02f);
             Transform relay = InteractionArt.Place("M11", builder.Root, position, Quaternion.identity, Vector3.one);
             Transform conduits = InteractionArt.Place("D16", builder.Root, position + Vector3.up * 1.38f,
                 Quaternion.identity, Vector3.one);
@@ -86,10 +85,10 @@ namespace YesterdaysMe.Game
             control.SecondContact = InteractionArt.Node(relay, "CTRL_Contact_R");
             control.Idle = m.Metal;
             control.Energized = m.LampWarm;
-            control.FirstLine = builder.Box("Power to gate one", new Vector3(17.86f, 2.52f, -2.95f),
-                new Vector3(3.72f, 0.027f, 0.028f), m.Metal, 0, false).GetComponent<MeshRenderer>();
-            control.SecondLine = builder.Box("Power to gate two", new Vector3(21.65f, 2.62f, -2.95f),
-                new Vector3(3.70f, 0.027f, 0.028f), m.Metal, 0, false).GetComponent<MeshRenderer>();
+            control.FirstLine = builder.Box("Power to gate one", position + new Vector3(-branchLength * 0.5f - 0.08f, 1.32f, 0.07f),
+                new Vector3(branchLength, 0.027f, 0.028f), m.Metal, 0, false).GetComponent<MeshRenderer>();
+            control.SecondLine = builder.Box("Power to gate two", position + new Vector3(branchLength * 0.5f, 1.42f, 0.07f),
+                new Vector3(branchLength, 0.027f, 0.028f), m.Metal, 0, false).GetComponent<MeshRenderer>();
             conduits.name = "D16 Relay conduits";
             control.Init();
         }
@@ -113,8 +112,8 @@ namespace YesterdaysMe.Game
             };
 
             // Rails follow the same centreline as the crate and stop just before the scale.
-            const float firstRailEnd = 34.72f;
-            const float lastRailEnd = 36.4f;
+            float lastRailEnd = crate.MaxX - 1f;
+            float firstRailEnd = (crate.MinX - 0.7f + lastRailEnd) * 0.5f;
             Rail(builder, crate.MinX - 0.7f, firstRailEnd, bounds.center.z, false);
             Rail(builder, firstRailEnd, lastRailEnd, bounds.center.z, true);
         }

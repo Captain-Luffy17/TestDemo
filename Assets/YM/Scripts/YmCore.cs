@@ -27,6 +27,7 @@ namespace YesterdaysMe.Game
         public float AnchorYaw;      // 起点朝向（度）
         public Bounds OverviewBounds;
         public Action<RoomBuilder> Build;
+        public string NextLevelId;
     }
 
     /// <summary>静态地面标记：只有踩在这些面上才允许保存一段录像。</summary>
@@ -222,6 +223,7 @@ namespace YesterdaysMe.Game
 
         public Transform Root => _room.transform;
         internal Palette Materials => _palette;
+        internal RoomRuntime Runtime => _room;
 
         public GameObject Box(string name, Vector3 center, Vector3 size, Material material, int layer, bool withCollider)
         {

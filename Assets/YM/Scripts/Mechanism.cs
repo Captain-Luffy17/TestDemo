@@ -24,6 +24,8 @@ namespace YesterdaysMe.Game
             public Material IndicatorOpen;
             public float Speed = 3.2f;
             public bool HoldClearAtThreshold;
+            public bool CheckReplayPassage;
+            public Bounds ClosedBounds => _threshold;
             public Transform[] BridgeLeaves;
             public Vector3[] LeafStart;
             public Vector3[] LeafEnd;
@@ -104,6 +106,19 @@ namespace YesterdaysMe.Game
                         target.y = Mathf.Min(transform.position.y, _closedPosition.y + actor.max.y - _threshold.min.y + 0.08f);
                 }
                 transform.position = Vector3.MoveTowards(transform.position, target, Speed * Time.deltaTime);
+            }
+
+            public bool BlocksStep(Vector3 from, Vector3 to)
+            {
+                Vector3 delta = to - from;
+                if (!CheckReplayPassage || delta.sqrMagnitude < 0.0000001f)
+                    return false;
+                Bounds leaf = _bodyCollider.bounds;
+                leaf.Expand(new Vector3(0.18f, 1.58f, 0.18f));
+                Vector3 chest = from + Vector3.up * 0.9f;
+                if (leaf.Contains(chest))
+                    return to.x != from.x && Mathf.Abs(to.x - leaf.center.x) < Mathf.Abs(from.x - leaf.center.x);
+                return leaf.IntersectRay(new Ray(chest, delta.normalized), out float distance) && distance < delta.magnitude;
             }
 
             private void PositionBridgeLeaves()

@@ -27,8 +27,20 @@ namespace YesterdaysMe.Game
             b.Wall("South wall", -2f, 16f, -5.55f, -5.2f, 3f, null);
             b.Wall("Entry wall", -2.35f, -2f, -5.55f, 5.55f, 3f, null);
             b.Wall("End wall", 16f, 16.35f, -5.55f, 5.55f, 3f, null);
-            b.Wall("Divider west", 2f, 6.46f, -0.16f, 0.16f, 3f, m.WallDark);
-            b.Wall("Divider east", 9.54f, 16f, -0.16f, 0.16f, 3f, m.WallDark);
+            MirrorLightPuzzle puzzle = BuildOptics(b, 16f);
+            puzzle.Gate = b.Gate("ML", "镜光门", new Vector3(13.1f, 1.5f, -2.69f),
+                new Vector3(0.52f, 3f, 5.02f), "", PlateMode.Pressed, 0f);
+            InteractionMechanisms.FitGate(b, puzzle.Gate, "M09");
+            b.Exit("测试房出口", new Vector3(15.0f, 1.5f, -2.7f), new Vector3(1.45f, 3f, 4.9f));
+
+            puzzle.ResetState();
+        }
+
+        internal static MirrorLightPuzzle BuildOptics(RoomBuilder b, float farWall, float dividerHeight = 3f)
+        {
+            Palette m = b.Materials;
+            b.Wall("Divider west", 2f, 6.46f, -0.16f, 0.16f, dividerHeight, m.WallDark);
+            b.Wall("Divider east", 9.54f, farWall, -0.16f, 0.16f, dividerHeight, m.WallDark);
             Transform slit = InteractionArt.Place("A02", b.Root, new Vector3(8f, 0f, 0f), Quaternion.identity, Vector3.one);
             foreach (MeshRenderer panel in slit.GetComponentsInChildren<MeshRenderer>())
             {
@@ -109,16 +121,12 @@ namespace YesterdaysMe.Game
             puzzle.IncidentBeam = b.Box("Incident ray", Vector3.zero, Vector3.one, m.LampWarm, 0, false).transform;
             puzzle.ReflectedBeam = b.Box("Reflected ray", Vector3.zero, Vector3.one, m.LampWarm, 0, false).transform;
             puzzle.ImpactLight = b.NewLight("Reflected spot", receiver, gold, 0.65f, 0.75f);
-            puzzle.Gate = b.Gate("ML", "镜光门", new Vector3(13.1f, 1.5f, -2.69f),
-                new Vector3(0.52f, 3f, 5.02f), "", PlateMode.Pressed, 0f);
-            InteractionMechanisms.FitGate(b, puzzle.Gate, "M09");
-            b.Exit("测试房出口", new Vector3(15.0f, 1.5f, -2.7f), new Vector3(1.45f, 3f, 4.9f));
-
             b.NewLight("Entry light", new Vector3(0f, 2.8f, 0f), new Color(0.65f, 0.82f, 1f), 0.9f, 9f);
             b.NewLight("Mirror bench light", new Vector3(6.2f, 2.7f, 3f), teal, 0.8f, 9f);
-            b.NewLight("Lamp bench light", new Vector3(6.2f, 2.7f, -3f), gold, 0.9f, 9f);
+            b.NewLight("Lamp bench light", new Vector3(6.2f, 2.7f, -3f), gold, 0.8f, 9f);
             b.NewLight("Door light", new Vector3(12f, 2.7f, -3f), gold, 0.7f, 7f);
             puzzle.ResetState();
+            return puzzle;
         }
 
         private static Transform Station(RoomBuilder builder, string label, Vector3 center, float height,

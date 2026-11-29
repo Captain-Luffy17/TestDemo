@@ -101,6 +101,12 @@ namespace YesterdaysMe.Game
             _configured = true;
         }
 
+        public bool IsNearStation(Vector3 position)
+        {
+            return WithinReach(position, MirrorHome.position) || WithinReach(position, Rack.position) ||
+                WithinReach(position, LampHome.position) || WithinReach(position, Socket.position);
+        }
+
         public void Use(Transform actor, bool recording, out MirrorCommand? command, out string message)
         {
             command = null;

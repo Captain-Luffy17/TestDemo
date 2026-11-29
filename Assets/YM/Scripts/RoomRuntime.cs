@@ -1,5 +1,4 @@
 // 从原多类文件中拆出：Unity 要求 MonoBehaviour 与文件名同名，否则存场景时脚本引用会丢失。
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -18,6 +17,17 @@ namespace YesterdaysMe.Game
             public float AnchorYaw;
             public Bounds OverviewBounds;
             public bool InteractionArtBaked;
+
+            public int TrackCapacity = 1;
+            public RoomGoals Goals { get; private set; }
+
+            public Mechanism BlockingGate(Vector3 from, Vector3 to)
+            {
+                foreach (Mechanism gate in Mechanisms)
+                    if (gate.BlocksStep(from, to))
+                        return gate;
+                return null;
+            }
 
             public EchoPlate FindPlate(string id)
             {
@@ -50,6 +60,7 @@ namespace YesterdaysMe.Game
                 MirrorLight = GetComponentInChildren<MirrorLightPuzzle>(true);
                 Ferry = GetComponentInChildren<FerryPlatform>(true);
                 Relay = GetComponentInChildren<RelayFeedback>(true);
+                Goals = GetComponentInChildren<RoomGoals>(true);
             }
 
             private void Update()
@@ -57,15 +68,21 @@ namespace YesterdaysMe.Game
                 if (Time.timeScale <= 0f)
                     return;
 
+                Physics.SyncTransforms();
                 MirrorLight?.Tick();
                 float now = Time.time;
-                for (int i = 0; i < Plates.Count; i++)
-                    Plates[i].Tick(now);
+                foreach (EchoPlate plate in Plates)
+                    plate.Tick(now);
                 Relay?.Tick();
+                Goals?.Tick();
 
-                for (int i = 0; i < Mechanisms.Count; i++)
+                foreach (Mechanism mechanism in Mechanisms)
                 {
-                    Mechanism mechanism = Mechanisms[i];
+                    if (Goals != null && mechanism == Goals.ExitGate)
+                    {
+                        mechanism.Tick(Goals.ExitReady, false, now);
+                        continue;
+                    }
                     if (MirrorLight != null && mechanism == MirrorLight.Gate)
                     {
                         mechanism.Tick(MirrorLight.ReceiverLit, false, now);
@@ -78,6 +95,7 @@ namespace YesterdaysMe.Game
 
             public void ResetState()
             {
+                Goals?.ResetState();
                 MirrorLight?.ResetState();
                 Relay?.ResetState();
                 for (int i = 0; i < Plates.Count; i++)

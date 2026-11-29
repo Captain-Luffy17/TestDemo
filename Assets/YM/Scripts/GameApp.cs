@@ -19,7 +19,9 @@ namespace YesterdaysMe.Game
 
         public Hud Hud;
         public PlayerActor Player;
-        public GhostActor Ghost;
+        private readonly GhostActor[] _ghosts = new GhostActor[3];
+        private readonly List<Vector3> _endingEchoes = new List<Vector3>();
+        public GhostActor Ghost => _ghosts[0];
         public RecordingSystem Recording;
         public Palette Palette;
         public Camera Camera;
@@ -73,11 +75,12 @@ namespace YesterdaysMe.Game
             CreateLighting();
             CreateOverviewCamera();
             CreatePlayer();
-            CreateGhost();
+            for (int i = 0; i < _ghosts.Length; i++)
+                _ghosts[i] = CreateGhost(i);
             Viewmodel = Viewmodel.Create(Palette, Camera);
             Hud = Hud.Create();
             Recording = gameObject.AddComponent<RecordingSystem>();
-            Recording.Setup(this, Player, Ghost);
+            Recording.Setup(this, Player, _ghosts);
         }
 
         private void Start()
@@ -215,10 +218,12 @@ namespace YesterdaysMe.Game
             Player = actor;
         }
 
-        private void CreateGhost()
+        private GhostActor CreateGhost(int index)
         {
             int ghostLayer = Mathf.Max(0, LayerMask.NameToLayer("Ghost"));
-            GameObject root = new GameObject("Yesterday Ⅰ");
+            string numeral = new[] { "Ⅰ", "Ⅱ", "Ⅲ" }[index];
+            GameObject root = new GameObject("Yesterday " + numeral);
+            root.transform.SetParent(transform, false);
             root.layer = ghostLayer;
 
             CapsuleCollider collider = root.AddComponent<CapsuleCollider>();
@@ -276,7 +281,7 @@ namespace YesterdaysMe.Game
             glowObject.transform.localPosition = new Vector3(0f, 1.2f, 0f);
             Light glow = glowObject.AddComponent<Light>();
             glow.type = LightType.Point;
-            glow.color = new Color(0.35f, 1f, 0.95f);
+            glow.color = index == 0 ? Cyan : index == 1 ? Amber : new Color(0.72f, 0.62f, 1f);
             glow.intensity = 0.9f;
             glow.range = 4.5f;
 
@@ -284,13 +289,13 @@ namespace YesterdaysMe.Game
             tagObject.transform.SetParent(root.transform, false);
             tagObject.transform.localPosition = new Vector3(0f, 2.15f, 0f);
             TextMesh tag = tagObject.AddComponent<TextMesh>();
-            tag.text = "Ⅰ";
+            tag.text = numeral;
             tag.font = YmFonts.Ui;
             tag.fontSize = 72;
             tag.characterSize = 0.055f;
             tag.anchor = TextAnchor.MiddleCenter;
             tag.alignment = TextAlignment.Center;
-            tag.color = new Color(0.5f, 1f, 0.95f);
+            tag.color = glow.color;
             MeshRenderer tagRenderer = tagObject.GetComponent<MeshRenderer>();
             if (YmFonts.Ui != null)
                 tagRenderer.sharedMaterial = YmFonts.Ui.material;
@@ -305,7 +310,7 @@ namespace YesterdaysMe.Game
             ghost.Glow = glow;
             ghost.Tag = tag;
             ghost.SetPresent(false);
-            Ghost = ghost;
+            return ghost;
         }
 
         private void CreateOverviewCamera()
@@ -334,8 +339,9 @@ namespace YesterdaysMe.Game
             BuildTitleRoom();
 
             Player.gameObject.SetActive(false);
-            Ghost.SetPresent(false);
-            Ghost.gameObject.SetActive(false);
+            foreach (GhostActor ghost in _ghosts)
+                ghost.SetPresent(false);
+            _endingEchoes.Clear();
             if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(false);
             if (Viewmodel != null) Viewmodel.SetVisible(false);
 
@@ -346,16 +352,58 @@ namespace YesterdaysMe.Game
 
             Hud.SetGameplayVisible(false);
             Hud.SetOverviewVisible(false);
-            Hud.SetState(RecState.Prepare, 0f, false, null);
+            Hud.SetState(RecState.Prepare, 0f, 0, null);
             LockCursor(false);
             Hud.ShowOverlay("昨日的我",
                 "闭馆后的记录楼。你能把自己的一段脚步留在昨天，\n让影子替你踩住一块板、压下一扇门。\n\nWASD 移动 · 鼠标看 · Space 跳跃\nR 录制 / 保存 · F 开始尝试 · T 重试本轮\nBackspace 清空记录 · Tab 全室总览 · Esc 暂停",
-                "留在昨天 · 错时门廊 · 镜光 · 渡车",
-                ("开始值班", (Action)(() => StartLevel(0))),
-                ("直接看第二关", (Action)(() => StartLevel(1))),
+                "序章至尾声 · 可直接选关",
+                ("开始值班", (Action)(() => StartLevel("L0"))),
+                ("选关", (Action)ShowLevelMenu),
+                ("交互测试", (Action)ShowLabs),
+                ("退出", (Action)Quit));
+        }
+
+        private void ShowLabs()
+        {
+            Hud.ShowOverlay("交互测试", "单独试用镜光和渡车机关。", "",
                 ("镜光测试房", (Action)(() => StartLevel(LevelCatalog.MirrorLabIndex))),
                 ("渡车测试台", (Action)(() => StartLevel(LevelCatalog.FerryLabIndex))),
-                ("退出", (Action)Quit));
+                ("返回", (Action)ShowTitle));
+        }
+
+        private void ShowLevelMenu()
+        {
+            Hud.ShowOverlay("选择房间", "从序章开始，或直接进入重点关卡测试交互。", "",
+                ("L1 板桥", (Action)(() => StartLevel("L1"))),
+                ("L2 镜光", (Action)(() => StartLevel("L2"))),
+                ("L4 闸门", (Action)(() => StartLevel("L4"))),
+                ("L5 推箱", (Action)(() => StartLevel("L5"))),
+                ("更多关卡", (Action)ShowMoreLevels));
+        }
+
+        private void ShowMoreLevels()
+        {
+            Hud.ShowOverlay("选择房间", "归还房间有单影和三影两版。", "",
+                ("L3 横桥", (Action)(() => StartLevel("L3"))),
+                ("L6 双影", (Action)(() => StartLevel("L6"))),
+                ("L7 渡车", (Action)(() => StartLevel("L7"))),
+                ("L8 终关", (Action)ShowFinaleMenu),
+                ("返回", (Action)ShowLevelMenu));
+        }
+
+        private void ShowFinaleMenu()
+        {
+            Hud.ShowOverlay("归还房间", "单影版验证光路与切换供电。三影版加入推箱、渡车和三段接力。", "",
+                ("单影版", (Action)(() => StartLevel("L8Solo"))),
+                ("三影版", (Action)(() => StartLevel("L8"))),
+                ("返回", (Action)ShowMoreLevels));
+        }
+
+        private void StartLevel(string id)
+        {
+            int index = Array.FindIndex(LevelCatalog.All, level => level.Id == id);
+            if (index >= 0)
+                StartLevel(index);
         }
 
         private void BuildTitleRoom()
@@ -474,11 +522,19 @@ namespace YesterdaysMe.Game
 
             Player.gameObject.SetActive(true);
             Player.Teleport(CurrentLevel.Anchor, CurrentLevel.AnchorYaw);
-            Ghost.gameObject.SetActive(true);
-            Ghost.SetPresent(false);
-            Ghost.transform.position = CurrentLevel.Anchor;
-
             Recording.BindRoom(Room);
+            if (CurrentLevel.Id == "Epilogue")
+            {
+                for (int i = 0; i < _endingEchoes.Count; i++)
+                {
+                    _ghosts[i].Apply(_endingEchoes[i], Quaternion.Euler(0f, 180f, 0f));
+                    _ghosts[i].SetPresent(true);
+                }
+            }
+            else
+            {
+                _endingEchoes.Clear();
+            }
 
             InLevel = true;
             LevelCompleted = false;
@@ -493,12 +549,10 @@ namespace YesterdaysMe.Game
             Hud.SetGameplayVisible(true);
             Hud.SetCrosshairVisible(true);
             Hud.SetLevel(CurrentLevel);
-            Hud.SetHint(Room.MirrorLight != null
-                ? "WASD 移动 · E 取放/翻镜 · R 录制/保存 · F 回放 · T 重试 · Tab 总览 · Esc 暂停"
-                : Room.Ferry != null
-                    ? "WASD 移动 · T 复位 · Tab 总览 · Esc 暂停"
-                    : "WASD 移动 · Space 跳跃 · R 录制/保存 · F 开始尝试 · T 重试 · Backspace 清空 · Tab 总览 · Esc 暂停");
-            Hud.SetState(RecState.Prepare, 0f, false, Room);
+            Hud.SetHint(CurrentLevel.Id == "L0" || CurrentLevel.Id == "Epilogue"
+                ? "WASD 移动 · 鼠标看 · Tab 总览 · Esc 暂停"
+                : "WASD 移动 · E 交互 · R 录制/保存 · F 回放 · T 重试 · Backspace 撤回 · Tab 总览");
+            Hud.SetState(RecState.Prepare, 0f, 0, Room);
             if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(false);
             if (Viewmodel != null) Viewmodel.SetVisible(true);
             LockCursor(true);
@@ -620,7 +674,7 @@ namespace YesterdaysMe.Game
             if (!InLevel)
                 return;
 
-            Hud.SetState(Recording.State, Recording.Elapsed, Recording.HasTrack, Room);
+            Hud.SetState(Recording.State, Recording.Elapsed, Recording.TrackCount, Room);
             if (Viewmodel != null)
             {
                 Viewmodel.SetMoving(Player.PlanarSpeed);
@@ -648,15 +702,15 @@ namespace YesterdaysMe.Game
             if (Recording.ReplayBlocked)
                 return;
 
-            if (Room.Ferry != null)
+            if (CurrentLevel.Id == "L0" || CurrentLevel.Id == "Epilogue" || CurrentLevel.Id == "FerryLab")
             {
                 if (Input.GetKeyDown(KeyCode.T) || Player.transform.position.y < -8f)
-                    Recording.ReturnToPrepare();
+                    StartLevel(CurrentLevelIndex);
                 return;
             }
 
             if (Input.GetKeyDown(KeyCode.E))
-                Recording.UseMirrorLight();
+                Recording.UseInteraction();
 
             if (Input.GetKeyDown(KeyCode.R))
             {
@@ -671,7 +725,7 @@ namespace YesterdaysMe.Game
             if (Input.GetKeyDown(KeyCode.T))
                 Recording.RetryAttempt();
             if (Input.GetKeyDown(KeyCode.Backspace))
-                Recording.ClearTrack();
+                Recording.UndoLastTrack();
 
             if (Player.transform.position.y < -8f)
                 Recording.NotifyFell();
@@ -699,7 +753,7 @@ namespace YesterdaysMe.Game
             if (Viewmodel != null) Viewmodel.SetVisible(false);
             Hud.ShowOverlay("暂停",
                 "共同时间、移动平台、录制采样和输入都停住了。\n录像仍保留，重试本轮不会清空已经录下的过去。",
-                "Esc 继续 · 返回准备后可重录",
+                "Esc 继续 · 返回准备后可重录或撤回录像",
                 ("继续", (Action)Resume),
                 ("重试本轮", (Action)(() => { Resume(); Recording.RetryAttempt(); })),
                 ("返回准备", (Action)(() => { Recording.ReturnToPrepare(); Resume(); })),
@@ -756,6 +810,7 @@ namespace YesterdaysMe.Game
                 LockCursor(false);
                 RenderSettings.ambientLight = OverviewAmbient;
                 PositionOverviewCamera();
+                Room.Goals?.SetOverview(true, OverviewCamera, Player.transform.position);
                 OverviewCamera.enabled = true;
                 Camera.enabled = false;
                 if (PlayerAvatar != null) PlayerAvatar.gameObject.SetActive(true);
@@ -770,12 +825,13 @@ namespace YesterdaysMe.Game
                                   " worldPos=" + avatarRenderer.transform.position);
                 }
                 Hud.SetOverviewVisible(true);
-                int tagCount = 5 + (Room != null ? Room.Plates.Count + Room.Mechanisms.Count : 0);
+                int tagCount = 7 + (Room != null ? Room.Plates.Count + Room.Mechanisms.Count : 0);
                 Hud.EnsureTags(tagCount);
                 UpdateOverviewTags();
             }
             else
             {
+                Room.Goals?.SetOverview(false, OverviewCamera, Player.transform.position);
                 OverviewCamera.enabled = false;
                 Camera.enabled = true;
                 RenderSettings.ambientLight = GameplayAmbient;
@@ -839,8 +895,9 @@ namespace YesterdaysMe.Game
             int index = 0;
             // 标签放在头顶上方，避免和模型脸部重叠；不再用 ▲ 字形冒充指针，那个字在 2.5D 里像一块白色三角。
             SetWorldTag(ref index, Player.transform.position + Vector3.up * 2.0f, "我", Color.white);
-            if (Ghost.Present)
-                SetWorldTag(ref index, Ghost.transform.position + Vector3.up * 2.0f, "Ⅰ 昨天", Cyan);
+            foreach (GhostActor ghost in _ghosts)
+                if (ghost.Present)
+                    SetWorldTag(ref index, ghost.transform.position + Vector3.up * 2.0f, ghost.Tag.text + " 昨天", ghost.Tag.color);
 
             for (int i = 0; i < Room.Plates.Count; i++)
             {
@@ -879,6 +936,9 @@ namespace YesterdaysMe.Game
             MirrorLightPuzzle mirror = Room.MirrorLight;
             if (Room.Ferry != null && !Room.Ferry.Arrived)
                 return false;
+            if (Room.Goals != null && (!Room.Goals.ExitReady ||
+                (Room.Goals.RequireAttempt && Recording.State != RecState.Attempt)))
+                return false;
             if (mirror != null && (Recording.State != RecState.Attempt || !mirror.MountedByEcho ||
                 !mirror.ReceiverLit))
                 return false;
@@ -888,49 +948,38 @@ namespace YesterdaysMe.Game
             LockCursor(false);
             if (Viewmodel != null) Viewmodel.SetVisible(false);
 
-            if (mirror != null)
+            if (CurrentLevel.NextLevelId != null)
             {
-                Hud.ShowOverlay("镜光测试完成",
-                    "残影装上了镜子，你扣上了灯。\n反射光点亮接收器，镜光门打开。",
-                    "镜光测试房",
-                    ("重玩测试房", (Action)(() => StartLevel(LevelCatalog.MirrorLabIndex))),
-                    ("返回标题", (Action)ShowTitle));
-            }
-            else if (Room.Ferry != null)
-            {
-                Hud.ShowOverlay("渡车测试完成", "已登车、随车到岸并步行通过出口。", "渡车测试台",
-                    ("重玩测试台", (Action)(() => StartLevel(LevelCatalog.FerryLabIndex))),
-                    ("返回标题", (Action)ShowTitle));
-            }
-            else if (CurrentLevelIndex == 0)
-            {
-                Hud.ShowOverlay("交接完成",
-                    "桥留在了对岸。\n你回头，昨天的你仍然站在 A 上——\n是你离开时，把桥交给了自己。",
-                    "第一间完成 · 下一间：两条玻璃廊",
-                    ("下一间", (Action)(() => StartLevel(1))),
-                    ("重玩本房", (Action)(() => StartLevel(0))),
+                if (CurrentLevel.NextLevelId == "Epilogue")
+                    CaptureEndingEchoes();
+                string next = CurrentLevel.NextLevelId;
+                Hud.ShowOverlay("交接完成", CurrentLevel.Title, "",
+                    ("下一间", next == "L8" ? (Action)ShowFinaleMenu : () => StartLevel(next)),
+                    ("重玩本房", (Action)(() => StartLevel(CurrentLevelIndex))),
                     ("返回标题", (Action)ShowTitle));
             }
             else
             {
-                Hud.ShowOverlay("交接完成",
-                    "两扇门共用一条电路，\n而你把时间拆成了两段：\n一段替你压住，一段替你松开。",
-                    "第二间完成 · 到了把灯还回去的时候",
-                    ("尾声 →", (Action)ShowEpilogue),
-                    ("重玩本房", (Action)(() => StartLevel(1))),
+                string message = CurrentLevel.Id == "Epilogue" ? "你走进晨光。值班楼的交接已经完成。"
+                    : CurrentLevel.Title + " · 已完成";
+                Hud.ShowOverlay("交接完成", message, "",
+                    ("重玩本房", (Action)(() => StartLevel(CurrentLevelIndex))),
                     ("返回标题", (Action)ShowTitle));
             }
             return true;
         }
 
-        private void ShowEpilogue()
+        private void CaptureEndingEchoes()
         {
-            Time.timeScale = 0f;
-            LockCursor(false);
-            Hud.ShowOverlay("窗的另一面",
-                "你把最后一盏值班灯放回窗后。\n开场时窗后空无一人；现在，那里站着自己留下的值班者。\n\n越过门槛之后，影子才慢慢淡出。",
-                "每条光都能追溯到你的一次行动",
-                ("回到标题", (Action)ShowTitle));
+            _endingEchoes.Clear();
+            // Project the last recorded positions onto the space behind the observation window.
+            Vector3 first = _ghosts[0].transform.position;
+            for (int i = 0; i < Recording.TrackCount; i++)
+            {
+                Vector3 displacement = _ghosts[i].transform.position - first;
+                _endingEchoes.Add(new Vector3(4f + Mathf.Clamp(displacement.x * 0.55f, -2f, 5f), 0f,
+                    3.6f + Mathf.Clamp(displacement.z * 0.28f, -0.7f, 1.7f)));
+            }
         }
 
         public void Quit()
@@ -941,10 +990,10 @@ namespace YesterdaysMe.Game
         // ───────────────────────── 自动化：自测与截图 ─────────────────────────
 
         /// <summary>自动化测试专用：沿地面走向目标点，受真实碰撞约束，撞门/缺口就停住。</summary>
-        private IEnumerator WalkToward(Vector3 target, float seconds)
+        private IEnumerator WalkToward(Vector3 target, float seconds, float arrival = 0.35f)
         {
             float elapsed = 0f;
-            while (elapsed < seconds)
+            while (elapsed < seconds && !Recording.ReplayBlocked)
             {
                 // 走进出口会冻结 timeScale；测试协程不能因此停住。
                 if (LevelCompleted)
@@ -952,7 +1001,7 @@ namespace YesterdaysMe.Game
                 float dt = Time.timeScale > 0f ? Time.deltaTime : 0.02f;
                 Vector3 position = Player.transform.position;
                 Vector3 delta = new Vector3(target.x - position.x, 0f, target.z - position.z);
-                if (delta.magnitude < 0.35f)
+                if (delta.magnitude < arrival)
                     yield break;
                 Player.TestMove(delta.normalized, dt);
                 yield return null;
@@ -1002,90 +1051,95 @@ namespace YesterdaysMe.Game
 
             yield return WaitUnscaled(0.5f);
 
-            // —— L1：录制到 A，影子替本人压板，桥展开；本人真的走过桥到出口 ——
-            StartLevel(0);
-            yield return WaitUnscaled(0.5f);
-            Mechanism bridge = MechanismById("BR");
-            Check("L1 初始桥收起", bridge != null && !bridge.IsOpen);
+            bool storyOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-ymstoryonly") >= 0;
+            if (!storyOnly)
+            {
+                // —— L1：录制到 A，影子替本人压板，桥展开；本人真的走过桥到出口 ——
+                StartLevel(0);
+                yield return WaitUnscaled(0.5f);
+                Mechanism bridge = MechanismById("BR");
+                Check("L1 初始桥收起", bridge != null && !bridge.IsOpen);
 
-            Recording.BeginRecording();
-            yield return WaitUnscaled(0.2f);
-            Player.Teleport(new Vector3(1.8f, 0.35f, -8.6f), 0f);
-            yield return WaitUnscaled(0.8f);
-            bool savedL1 = Recording.TrySave();
-            Check("L1 录像在静止地面保存", savedL1 && Recording.HasTrack);
+                Recording.BeginRecording();
+                yield return WaitUnscaled(0.2f);
+                Player.Teleport(new Vector3(1.8f, 0.35f, -8.6f), 0f);
+                yield return WaitUnscaled(0.8f);
+                bool savedL1 = Recording.TrySave();
+                Check("L1 录像在静止地面保存", savedL1 && Recording.HasTrack);
 
-            Recording.BeginAttempt();
-            yield return WaitUnscaled(1.4f);
-            Check("L1 影子压住 A", Room.FindPlate("A") != null && Room.FindPlate("A").Pressed);
-            Check("L1 桥展开", bridge != null && bridge.IsOpen);
-            Check("L1 展开后各节踏面与两岸齐平", bridge.BridgeLeaves != null &&
-                Array.TrueForAll(bridge.BridgeLeaves, leaf => Mathf.Abs(leaf.GetComponent<BoxCollider>().bounds.max.y) < 0.012f));
+                Recording.BeginAttempt();
+                yield return WaitUnscaled(1.4f);
+                Check("L1 影子压住 A", Room.FindPlate("A") != null && Room.FindPlate("A").Pressed);
+                Check("L1 桥展开", bridge != null && bridge.IsOpen);
+                Check("L1 展开后各节踏面与两岸齐平", bridge.BridgeLeaves != null &&
+                    Array.TrueForAll(bridge.BridgeLeaves, leaf => Mathf.Abs(leaf.GetComponent<BoxCollider>().bounds.max.y) < 0.012f));
 
-            yield return WalkToward(new Vector3(25f, 0f, 0f), 9f);
-            Check("L1 本人实际走过桥（未跌落）",
-                Player.transform.position.x > 17f && Player.transform.position.y > -1f);
+                yield return WalkToward(new Vector3(25f, 0f, 0f), 9f);
+                Check("L1 本人实际走过桥（未跌落）",
+                    Player.transform.position.x > 17f && Player.transform.position.y > -1f);
 
-            Player.Teleport(new Vector3(27f, 0.3f, 0f), 90f);
-            yield return WaitUnscaled(0.6f);
-            Check("L1 本人进入出口后结算", LevelCompleted);
+                Player.Teleport(new Vector3(27f, 0.3f, 0f), 90f);
+                yield return WaitUnscaled(0.6f);
+                Check("L1 本人进入出口后结算", LevelCompleted);
 
-            // —— L4：门一关闭时挡人；录制“压住约 5.8 秒再松开”；本人实际穿两道门 ——
-            StartLevel(1);
-            yield return WaitUnscaled(0.5f);
+                // —— L4：门一关闭时挡人；录制“压住约 5.8 秒再松开”；本人实际穿两道门 ——
+                StartLevel(1);
+                yield return WaitUnscaled(0.5f);
 
-            Player.Teleport(new Vector3(3.5f, 0.05f, -1f), 90f);
-            yield return WalkToward(new Vector3(18f, 0f, -1f), 5f);
-            Check("L4 门一关闭时挡住本人", Player.transform.position.x < 16f);
+                Player.Teleport(new Vector3(3.5f, 0.05f, -1f), 90f);
+                yield return WalkToward(new Vector3(18f, 0f, -1f), 5f);
+                Check("L4 门一关闭时挡住本人", Player.transform.position.x < 16f);
 
-            Recording.BeginRecording();
-            yield return WaitUnscaled(0.2f);
-            Player.Teleport(new Vector3(13f, 0.35f, -5f), 0f);
-            yield return WaitUnscaled(5.8f);
-            Player.Teleport(new Vector3(10.5f, 0.35f, -5f), 0f);
-            yield return WaitUnscaled(0.3f);
-            bool savedL4 = Recording.TrySave();
-            Check("L4 录像在静止地面保存", savedL4 && Recording.HasTrack);
+                Recording.BeginRecording();
+                yield return WaitUnscaled(0.2f);
+                Player.Teleport(new Vector3(13f, 0.35f, -5f), 0f);
+                yield return WaitUnscaled(5.8f);
+                Player.Teleport(new Vector3(10.5f, 0.35f, -5f), 0f);
+                yield return WaitUnscaled(0.3f);
+                bool savedL4 = Recording.TrySave();
+                Check("L4 录像在静止地面保存", savedL4 && Recording.HasTrack);
 
-            Recording.BeginAttempt();
-            yield return WaitUnscaled(1.0f);
-            Check("L4 门一在 A 被压时打开", MechanismById("G1") != null && MechanismById("G1").IsOpen);
-            Check("L4 门二在 A 被压时仍关", MechanismById("G2") != null && !MechanismById("G2").IsOpen);
-            Check("L4 压住 A 时只有门一线路点亮", Room.Relay.FirstLine.sharedMaterial == Room.Relay.Energized &&
-                Room.Relay.SecondLine.sharedMaterial == Room.Relay.Idle);
+                Recording.BeginAttempt();
+                yield return WaitUnscaled(1.0f);
+                Check("L4 门一在 A 被压时打开", MechanismById("G1") != null && MechanismById("G1").IsOpen);
+                Check("L4 门二在 A 被压时仍关", MechanismById("G2") != null && !MechanismById("G2").IsOpen);
+                Check("L4 压住 A 时只有门一线路点亮", Room.Relay.FirstLine.sharedMaterial == Room.Relay.Energized &&
+                    Room.Relay.SecondLine.sharedMaterial == Room.Relay.Idle);
 
-            yield return WalkToward(new Vector3(19f, 0f, -1f), 5f);
-            Check("L4 本人趁门一开着进入凹室", Player.transform.position.x > 16.5f && Player.transform.position.x < 23f);
+                yield return WalkToward(new Vector3(19f, 0f, -1f), 5f);
+                Check("L4 本人趁门一开着进入凹室", Player.transform.position.x > 16.5f && Player.transform.position.x < 23f);
 
-            yield return WaitUnscaled(2.6f);
-            Check("L4 门二在 A 松开后打开", MechanismById("G2") != null && MechanismById("G2").IsOpen);
-            Check("L4 松开 A 后供电从门一转到门二", Room.Relay.FirstLine.sharedMaterial == Room.Relay.Idle &&
-                Room.Relay.SecondLine.sharedMaterial == Room.Relay.Energized);
+                yield return WaitUnscaled(2.6f);
+                Check("L4 门二在 A 松开后打开", MechanismById("G2") != null && MechanismById("G2").IsOpen);
+                Check("L4 松开 A 后供电从门一转到门二", Room.Relay.FirstLine.sharedMaterial == Room.Relay.Idle &&
+                    Room.Relay.SecondLine.sharedMaterial == Room.Relay.Energized);
 
-            yield return WalkToward(new Vector3(26.5f, 0f, -1f), 5f);
-            Check("L4 本人实际穿过门二", Player.transform.position.x > 24f);
+                yield return WalkToward(new Vector3(26.5f, 0f, -1f), 5f);
+                Check("L4 本人实际穿过门二", Player.transform.position.x > 24f);
 
-            EchoPlate weight = Room.FindPlate("W");
-            Check("L4 重量板初始无箱", weight != null && !weight.Pressed);
-            CrateController crate = Room.Crates[0];
-            Quaternion wheelBefore = crate.Wheels[0].rotation;
-            Quaternion needleBefore = weight.Dial.rotation;
+                EchoPlate weight = Room.FindPlate("W");
+                Check("L4 重量板初始无箱", weight != null && !weight.Pressed);
+                CrateController crate = Room.Crates[0];
+                Quaternion wheelBefore = crate.Wheels[0].rotation;
+                Quaternion needleBefore = weight.Dial.rotation;
 
-            // 货区：走进箱子背后把它推到 W，门三才开
-            yield return WalkToward(new Vector3(38.8f, 0f, -1f), 12f);
-            Check("L4 货箱被本人推到 W", weight != null && weight.Pressed);
-            Check("L4 门三在 W 被压时打开", MechanismById("G3") != null && MechanismById("G3").IsOpen);
-            Check("L4 箱轮随距离转动，秤针随负载偏转", Quaternion.Angle(crate.Wheels[0].rotation, wheelBefore) > 2f &&
-                Quaternion.Angle(weight.Dial.rotation, needleBefore) > 45f);
+                // 货区：走进箱子背后把它推到 W，门三才开
+                yield return WalkToward(new Vector3(38.8f, 0f, -1f), 12f);
+                Check("L4 货箱被本人推到 W", weight != null && weight.Pressed);
+                Check("L4 门三在 W 被压时打开", MechanismById("G3") != null && MechanismById("G3").IsOpen);
+                Check("L4 箱轮随距离转动，秤针随负载偏转", Quaternion.Angle(crate.Wheels[0].rotation, wheelBefore) > 2f &&
+                    Quaternion.Angle(weight.Dial.rotation, needleBefore) > 45f);
 
-            // 绕过停在 W 上的货箱，再走向出口
-            yield return WalkToward(new Vector3(Player.transform.position.x, 0f, 0.5f), 2f);
-            yield return WalkToward(new Vector3(43.5f, 0f, 0.5f), 6f);
-            yield return WaitUnscaled(0.5f);
-            Check("L4 本人进入出口后结算", LevelCompleted);
+                // 绕过停在 W 上的货箱，再走向出口
+                yield return WalkToward(new Vector3(Player.transform.position.x, 0f, 0.5f), 2f);
+                yield return WalkToward(new Vector3(43.5f, 0f, 0.5f), 6f);
+                yield return WaitUnscaled(0.5f);
+                Check("L4 本人进入出口后结算", LevelCompleted);
 
-            yield return RunMirrorLightChecks(Check);
-            yield return RunFerryChecks(Check);
+                yield return RunMirrorLightChecks(Check);
+                yield return RunFerryChecks(Check);
+            }
+            yield return RunStoryChecks(Check);
 
             StringBuilder json = new StringBuilder();
             json.Append("{\n  \"pass\": ").Append(pass ? "true" : "false").Append(",\n  \"checks\": [\n");
