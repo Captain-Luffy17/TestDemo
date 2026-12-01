@@ -22,3 +22,5 @@
 ## Tian 地图美术版
 
 [引导关与三层终关：Unity 场景、Blender 源文件、实景预览和逐物件清单](ArtSource/TianMaps/README.md)
+
+组员合入后的终关请打开 [Assets/TestFinalScene.unity](Assets/TestFinalScene.unity)。[双面门、门框和楼梯的 Blender 源文件与 Unity 预览](ArtSource/TianMaps/GateAndStairs/README.md)
