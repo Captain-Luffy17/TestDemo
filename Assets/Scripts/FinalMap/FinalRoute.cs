@@ -52,8 +52,11 @@ public sealed class FinalRoute : MonoBehaviour {
   Mark("spawn");
   yield return Wait(.6f);
   Require(Rig.GetComponent<CharacterController>().isGrounded, "standing on map");
+  var contacts=FindObjectsOfType<FinalOpticalLink>();
+  Require(contacts.Length==6 && System.Array.TrueForAll(contacts,c=>!c.Beam.Lit), "spawn has no powered output strokes");
   yield return CaptureMap(Option("-mapFramePath"));
   yield return FinalLowerRoute.First(this);
+  Require(System.Array.FindAll(contacts,c=>c.Beam.Lit).Length==2, "only two lower optical contacts powered on first ascent");
   yield return FinalUpperRoute.First(this);
   yield return FinalLowerRoute.Revisit(this);
   yield return FinalUpperRoute.Revisit(this);
@@ -81,6 +84,7 @@ public sealed class FinalRoute : MonoBehaviour {
    }
    yield return null;
   }
+  Require(System.Array.TrueForAll(contacts,c=>c.Beam.Lit), "six functional links remain lit at the exit");
   Require(readout.HasLiveCrown, "live third-floor timing beam forms E crown");
   Require(readout.PresentationComplete, "all three optical feeds revealed");
   if (framePath != null) readout.SaveFrame(framePath);

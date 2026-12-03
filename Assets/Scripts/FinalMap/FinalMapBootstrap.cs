@@ -36,7 +36,7 @@ namespace YesterdaysMe.FinalMap
             rig.LookAt(lower.SpawnFeet + Vector3.back * 10 + Vector3.up * 1.62f);
             rig.gameObject.AddComponent<FinalPlayerEchoes>();
             lower.Initialize();
-            upper.FirstDoorSupply = () => lower.FinalSupplyLit;
+            upper.FirstDoorSupply = () => lower.FinalSupplyLit && lower.LiftAndMirrorPowered;
             upper.FinalBottomSupply = () => lower.EBottomLit;
             upper.Initialize();
             lower.SetFinalTarget(upper.FirstDoorReceiver);

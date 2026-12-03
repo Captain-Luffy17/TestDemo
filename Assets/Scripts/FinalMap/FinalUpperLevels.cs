@@ -29,6 +29,7 @@ namespace YesterdaysMe.FinalMap
         public FinalBeam TimingBeam => beams[5];
         Vector3 bridgeButtonBottom, receiverCenter;
         float receiverPhase, raiseRequestedAt = -1f;
+        FinalOpticalLink mirrorContact, stairContact, timingContact;
         bool initialized, mirrorRewardUnlocked;
         readonly Color gold = new Color(1f, .75f, .35f);
         readonly Color blue = new Color(.38f, .83f, 1f);
@@ -100,12 +101,15 @@ namespace YesterdaysMe.FinalMap
             beams = new FinalBeam[7];
             for (int i = 0; i < beams.Length; ++i) { var go = new GameObject("UpperOpticalPath_" + i); go.transform.SetParent(transform); beams[i] = go.AddComponent<FinalBeam>(); }
             gameObject.AddComponent<FinalUpperPresentation>().Configure(this);
+            mirrorContact=FinalOpticalLink.Mount(layer,"Upper mirror latch",new Vector3(-16.545f,22.466f,-32),new Vector3(-9.458f,18.743f,-43));
+            stairContact=FinalOpticalLink.Mount(layer,"Stair motor",new Vector3(-3.298f,17.171f,-31),new Vector3(4.247f,17.898f,-33));
+            timingContact=FinalOpticalLink.Mount(Find("Layer3"),"Exit release",new Vector3(-5.168f,24.729f,-69),new Vector3(-1.215f,29.534f,-61));
             initialized = true;
         }
 
         public void TickMechanisms(float dt)
         {
-            if (!initialized) return;
+            if (!initialized || Completed) return;
             var player = FinalPlayerRig.Instance;
             if (!player) return;
             bool doorPressed = Pressed(DoorButton);
@@ -118,6 +122,7 @@ namespace YesterdaysMe.FinalMap
             bool sourceHit = Beam(0, source.position, groundEye, groundMounted, source, GroundMirrorSocket.transform, gold);
             GroundCircuitLit = Beam(1, groundEye, highEye, sourceHit, GroundMirrorSocket.transform, HighMirrorSocket.transform, gold);
             MirrorCircuitLit = Beam(2, highEye, mirrorReceiver.position + Vector3.up * .4f, GroundCircuitLit && HighMirrorSocket.Installed != null, HighMirrorSocket.transform, mirrorReceiver, gold);
+            MirrorCircuitLit = mirrorContact.Transmit(MirrorCircuitLit, gold);
             if (MirrorCircuitLit) mirrorRewardUnlocked = true;
             if (mirrorRewardUnlocked && !StairLamp.Available) StairLamp.SetAvailable(true);
             Vector3 bridgeStart = BridgeLampSocket.transform.position + Vector3.up * 1.15f;
@@ -128,6 +133,7 @@ namespace YesterdaysMe.FinalMap
             else if (raiseRequestedAt < 0) { raiseRequestedAt = Time.time; player.Notify("升降台将在 4 秒后启动；请走上平台。桥踏板会一起升高。"); }
             LiftMotion.WantRaised = raiseRequest && Time.time - raiseRequestedAt >= 4f;
             StairPowered = Beam(4, StairLampSocket.transform.position + Vector3.up * 1.15f, stairReceiver.position + Vector3.up * .5f, StairLampSocket.Installed != null, StairLampSocket.transform, stairReceiver, gold);
+            StairPowered = stairContact.Transmit(StairPowered, gold);
             bool onStairs = player.Feet.y > 11.5f && player.Feet.y < 23.8f && player.Feet.x < -6.8f && player.Feet.z < -34;
             foreach (var r in stairVisuals) r.enabled = StairPowered || onStairs;
             foreach (var c in stairColliders) c.enabled = StairPowered || onStairs;
@@ -146,11 +152,11 @@ namespace YesterdaysMe.FinalMap
             bool finalLampOn = FinalLampSocket.Installed != null;
             bool clear = Beam(5, finalStart, finalEnd, finalLampOn, FinalLampSocket.transform, MovingReceiver, blue);
             bool aligned = Mathf.Abs(MovingReceiver.position.z - receiverCenter.z) < .32f;
-            FinalGateLit = clear && aligned && ReceiverStopped;
+            FinalGateLit = timingContact.Transmit(clear && aligned && ReceiverStopped, blue);
             UpperDoors[0].RequestedOpen = FirstDoorSupply != null && FirstDoorSupply();
-            UpperDoors[1].RequestedOpen = MirrorCircuitLit;
+            UpperDoors[1].RequestedOpen = MirrorCircuitLit && StairPowered;
             UpperDoors[2].RequestedOpen = FinalGateLit;
-            if (!Completed && player.Feet.x > 14.2f && player.Feet.y > 22.8f && player.Feet.z < -55 && UpperDoors[0].RequestedOpen && MirrorCircuitLit && FinalGateLit && (FinalBottomSupply == null || FinalBottomSupply()))
+            if (!Completed && player.Feet.x > 14.2f && player.Feet.y > 22.8f && player.Feet.z < -55 && UpperDoors[0].RequestedOpen && UpperDoors[1].RequestedOpen && FinalGateLit && (FinalBottomSupply == null || FinalBottomSupply()))
             {
                 Completed = true;
                 player.Objective = "昨日的我 · 通关。谢谢每一个曾等待你的自己。";

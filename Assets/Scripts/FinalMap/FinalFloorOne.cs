@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace YesterdaysMe.FinalMap
@@ -9,6 +9,7 @@ namespace YesterdaysMe.FinalMap
     {
         public static FinalFloorOne Instance { get; private set; }
         public bool FinalSupplyLit { get; private set; }
+        public bool LiftAndMirrorPowered => liftContact.Beam.Lit && mirrorContact.Beam.Lit;
         public bool EBottomLit { get; private set; }
         public bool DarkPassageOpen => darkBridge && darkBridge.Open;
         public bool BoxBlockingRight { get; private set; }
@@ -24,6 +25,7 @@ namespace YesterdaysMe.FinalMap
         Transform root, crate, liftReceiver, bottomReceiver, darkReceiver, finalTarget, mirrorTarget;
         FinalBeam liftBeam, mirrorBeam, bottomBeam, darkBeam, finalBeam;
         FinalFloorOneBridge darkBridge;
+        FinalOpticalLink liftContact, mirrorContact, returnContact;
         bool ready;
         GameObject bridgeBarrier;
         float nextHint;
@@ -92,6 +94,9 @@ namespace YesterdaysMe.FinalMap
             Label(BridgeSocket.transform,"04 直线光路：封桥／启动右台",1.3f);
             Label(DarkSocket.transform,"05 暗道：漏推箱子可从此绕回",1.3f);
             Label(FinalSocket.transform,"06 回访：把暗道灯运到这里",1.3f);
+            liftContact=FinalOpticalLink.Mount(root,"Lift motor",new Vector3(-21.495f,4.436f,-2),new Vector3(-20.175f,17.400f,-10));
+            mirrorContact=FinalOpticalLink.Mount(root,"Mirror latch",new Vector3(-9.300f,18.251f,-12),new Vector3(-8.145f,8.740f,-19));
+            returnContact=FinalOpticalLink.Mount(root,"Return supply",new Vector3(-6.432f,7.235f,-12),new Vector3(-.493f,26.647f,-48));
             ready=true;
         }
         public void SetFinalTarget(Transform target) { finalTarget=target; }
@@ -103,10 +108,12 @@ namespace YesterdaysMe.FinalMap
             Vector3 liftEnd=liftReceiver.position;
             bool leftPower=Lit(LiftSocket,liftStart,liftEnd,liftReceiver);
             liftBeam.SetPath(liftStart,liftEnd,leftPower,gold);
+            leftPower=liftContact.Transmit(leftPower,gold);
             LeftMotion.WantRaised=leftPower;
             Vector3 reflectStart=liftEnd;
             bool mirrorLit=leftPower && MirrorSocket.Installed && FinalOptics.TraceBeam(reflectStart,mirrorTarget.position,MirrorSocket.transform,mirrorTarget);
             mirrorBeam.SetPath(reflectStart,mirrorTarget.position,mirrorLit,gold);
+            mirrorLit=mirrorContact.Transmit(mirrorLit,gold);
             if(mirrorLit&&!FirstMirrorSolved) {FirstMirrorSolved=true;BridgeLamp.SetAvailable(true);FinalPlayerRig.Instance.Notify("高处镜子接通：右岸出现了 E 底横灯。左台会返回，错过可等下一轮。");}
             // Both endpoints intentionally share exactly Y/Z. Never insert a turning mirror in this E stroke.
             Vector3 bstart=new Vector3(BridgeSocket.transform.position.x,5.45f,-4.25f);
@@ -129,6 +136,7 @@ namespace YesterdaysMe.FinalMap
             Vector3 finalEnd=finalTarget ? finalTarget.position+Vector3.up*.25f : new Vector3(11.54f,23.74f,-61.49f);
             FinalSupplyLit=finalTarget&&Lit(FinalSocket,finalStart,finalEnd,finalTarget);
             finalBeam.SetPath(finalStart,finalEnd,FinalSupplyLit,gold);
+            FinalSupplyLit=returnContact.Transmit(FinalSupplyLit,gold);
             if(FinalPlayerRig.Instance && FinalPlayerRig.Instance.Feet.y<9 && Time.time>nextHint && EBottomLit && RightMotion.AtTop && FinalPlayerRig.Instance.Feet.z<-9)
             {nextHint=Time.time+20;FinalPlayerRig.Instance.Notify("右台已升走：在 05 装暗道灯绕回，取下 04 灯让右台下降，恢复桥后先推箱子。");}
         }

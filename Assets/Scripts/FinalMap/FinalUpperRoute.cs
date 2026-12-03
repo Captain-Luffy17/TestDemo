@@ -134,6 +134,14 @@ namespace YesterdaysMe.FinalMap
                 }
             }
             r.Require(aligned&&u.ReceiverStopped,"L3 recorded action freezes physically aligned receiver");
+            // A physical obstacle inside the output leg must close the gate even when the input is aligned.
+            var exitLink=u.MovingReceiver.parent.GetComponentInChildren<FinalOpticalLink>();
+            var shutter=new GameObject("Test opaque shutter");
+            shutter.transform.position=(exitLink.Emitter.position+exitLink.Receiver.position)*.5f;
+            shutter.AddComponent<BoxCollider>(); Physics.SyncTransforms(); yield return r.Wait(.15f);
+            r.Require(u.ReceiverStopped && u.TimingBeam.Lit && !exitLink.Beam.Lit && !u.FinalGateLit && !u.UpperDoors[2].RequestedOpen,"obstructed last diagonal cuts power to third door");
+            shutter.SetActive(false); Object.Destroy(shutter); Physics.SyncTransforms(); yield return r.Wait(.15f);
+            r.Require(exitLink.Beam.Lit && u.FinalGateLit,"clearing last diagonal restores door without repeating the puzzle");
             r.Require(e.Echoes[1].Active,"L3 necessary beam does not dissolve final plate echo");
             yield return r.Walk(P(2.7f,-60.24f,23.5f));yield return r.Walk(P(6.2f,-60.24f,23.5f));
             yield return r.Walk(P(10.4f,-60.24f,23.5f));
