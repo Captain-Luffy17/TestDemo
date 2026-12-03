@@ -33,3 +33,9 @@ v0.3 的重点：总览从俯视改回提案里的斜侧 2.5D（正交相机 + �
 残影使用专用 Ghost 层，和 Default、Player 关闭碰撞，因此不会挡路、推动或碰到玩家；
 但它仍可进入压力板 Trigger 并保持门打开。回放结束后残影本体和 Blob Shadow 自动消失；
 再次按 F 会重新显示并从头回放。压力板与门间距足够大，必须依靠残影才能通过。
+
+## Tian 地图美术版
+
+[引导关与三层终关：Unity 场景、Blender 源文件、实景预览和逐物件清单](ArtSource/TianMaps/README.md)
+
+组员合入后的终关请打开 [Assets/TestFinalScene.unity](Assets/TestFinalScene.unity)。[双面门、门框和楼梯的 Blender 源文件与 Unity 预览](ArtSource/TianMaps/GateAndStairs/README.md)
