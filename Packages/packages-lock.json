@@ -1,14 +1,14 @@
 {
   "dependencies": {
     "com.anklebreaker.unity-mcp": {
-      "version": "https://github.com/AnkleBreaker-Studio/unity-mcp-plugin.git",
+      "version": "https://github.com/AnkleBreaker-Studio/unity-mcp-plugin.git#v2.41.5",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.ugui": "1.0.0",
         "com.unity.test-framework": "1.1.33"
       },
-      "hash": "3b28d4cea5911db575bbb5ab07f3241dfd024cf3"
+      "hash": "44f072f8f27042ce4f1d6642d8db7e5b11762247"
     },
     "com.unity.collab-proxy": {
       "version": "2.12.4",
