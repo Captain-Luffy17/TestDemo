@@ -27,6 +27,21 @@ public sealed class FinalRoute : MonoBehaviour {
   if(!device) throw new Exception("Missing device"); Rig.LookAt(device.transform.position); yield return null;
   if(Rig.Focused!=device || !Rig.InteractFocused()) throw new Exception("Cannot operate "+device.name+" at "+device.transform.position+" from "+Rig.Feet+" focus="+(Rig.Focused?Rig.Focused.name:"none")); yield return null;
  }
+ static string Option(string name)
+ {
+  var args = Environment.GetCommandLineArgs();
+  int index = Array.IndexOf(args, name);
+  return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+ }
+ IEnumerator CaptureMap(string path)
+ {
+  if (string.IsNullOrEmpty(path)) yield break;
+  Rig.SetOverview(true);
+  yield return null;
+  yield return null;
+  Rig.SaveOverviewFrame(path);
+  Rig.SetOverview(false);
+ }
  IEnumerator Run()
  {
   yield return null;
@@ -35,6 +50,7 @@ public sealed class FinalRoute : MonoBehaviour {
   Mark("spawn");
   yield return Wait(.6f);
   Require(Rig.GetComponent<CharacterController>().isGrounded, "standing on map");
+  yield return CaptureMap(Option("-mapFramePath"));
   yield return FinalLowerRoute.First(this);
   yield return FinalUpperRoute.First(this);
   yield return FinalLowerRoute.Revisit(this);
@@ -42,10 +58,29 @@ public sealed class FinalRoute : MonoBehaviour {
   Require(FindObjectOfType<FinalUpperLevels>().Completed, "ME completed");
   yield return null;
   var readout = FindObjectOfType<FinalMapReadout>();
+  for(int frameIndex=0;frameIndex<900 && !readout.Visible;frameIndex++) yield return null;
   Require(readout.Visible && readout.HasStraightBase, "ME readout uses straight live E base");
-  var args = Environment.GetCommandLineArgs();
-  int frame = Array.IndexOf(args, "-finalFramePath");
-  if (frame >= 0) readout.SaveFrame(args[frame+1]);
+  string framePath = Option("-finalFramePath");
+  string tracePath = Option("-traceFramePath");
+  string framesDir=Option("-sequenceDir");
+  int sequenceIndex=0;
+  float began = Time.unscaledTime;
+  while (!readout.PresentationComplete && Time.unscaledTime-began < 15f)
+  {
+   if(framesDir!=null && Time.unscaledTime-began >= sequenceIndex*.25f)
+   {
+    readout.SaveFrame(System.IO.Path.Combine(framesDir,sequenceIndex.ToString("D3")+".png"));
+    sequenceIndex++;
+   }
+   if (tracePath != null && Time.unscaledTime-began > 3.75f)
+   {
+    readout.SaveFrame(tracePath);
+    tracePath = null;
+   }
+   yield return null;
+  }
+  Require(readout.PresentationComplete, "all three optical feeds revealed");
+  if (framePath != null) readout.SaveFrame(framePath);
  }
  bool runtimeError;
  void OnLog(string msg,string trace,LogType kind){if(kind==LogType.Error||kind==LogType.Exception||kind==LogType.Assert)runtimeError=true;}

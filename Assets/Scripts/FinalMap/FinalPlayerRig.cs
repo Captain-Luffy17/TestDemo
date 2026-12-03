@@ -36,7 +36,12 @@ namespace YesterdaysMe.FinalMap
         Camera overviewCamera;
         GameObject mapMarker;
         Bounds worldBounds;
-        float yaw, pitch, velocityY, noticeUntil, overviewSize=32;
+        float yaw, pitch, velocityY, noticeUntil, overviewZoom=1;
+        public Camera OverviewCamera => overviewCamera;
+        public int FadedSurfaceCount => faded.Count;
+        // A fixed side-section reveals the stair-step layout across all three floors.
+        // The small angle above and along the side preserves the depth of the 3D models.
+        readonly Vector3 overviewDirection = new Vector3(.20f, .38f, 1f).normalized;
         string notice;
         FinalInteractable focused;
         public FinalInteractable Focused => focused;
@@ -71,12 +76,17 @@ namespace YesterdaysMe.FinalMap
             eye.tag="MainCamera"; ViewCamera=eye.AddComponent<Camera>(); ViewCamera.nearClipPlane=.06f; ViewCamera.farClipPlane=350; ViewCamera.fieldOfView=72;
             eye.AddComponent<AudioListener>();
             var over = new GameObject("Final 2.5D observation camera");
-            overviewCamera=over.AddComponent<Camera>(); overviewCamera.orthographic=true; overviewCamera.farClipPlane=500; overviewCamera.enabled=false;
+            overviewCamera=over.AddComponent<Camera>(); overviewCamera.orthographic=true;
+            overviewCamera.nearClipPlane=.1f; overviewCamera.farClipPlane=500; overviewCamera.enabled=false;
+            overviewCamera.clearFlags=CameraClearFlags.SolidColor;
+            overviewCamera.backgroundColor=new Color(.045f,.060f,.075f);
             mapMarker=GameObject.CreatePrimitive(PrimitiveType.Capsule);
             mapMarker.name="当前位置"; mapMarker.transform.SetParent(transform,false);
             mapMarker.transform.localScale=new Vector3(.55f,.9f,.55f); mapMarker.transform.localPosition=Vector3.up*.9f;
             mapMarker.GetComponent<Collider>().enabled=false; Destroy(mapMarker.GetComponent<Collider>());
-            mapMarker.GetComponent<Renderer>().material.color=new Color(1,.75f,.2f); mapMarker.SetActive(false);
+            var markerMaterial = new Material(Shader.Find("Sprites/Default"));
+            markerMaterial.color=new Color(1,.75f,.2f);
+            mapMarker.GetComponent<Renderer>().material=markerMaterial; mapMarker.SetActive(false);
             Cursor.lockState=CursorLockMode.Locked; Cursor.visible=false;
             yaw=transform.eulerAngles.y; initialized=true;
         }
@@ -101,6 +111,7 @@ namespace YesterdaysMe.FinalMap
         void Update()
         {
             if(!initialized) return;
+            if(FinalUpperLevels.Instance && FinalUpperLevels.Instance.Completed) return;
             if(Input.GetKeyDown(KeyCode.Escape)) { Cursor.lockState=CursorLockMode.None; Cursor.visible=true; }
             if(Input.GetMouseButtonDown(0) && !Overview && !ExternalInput) {Cursor.lockState=CursorLockMode.Locked; Cursor.visible=false;}
             if(Input.GetKeyDown(KeyCode.Tab)) SetOverview(!Overview);
@@ -181,42 +192,107 @@ namespace YesterdaysMe.FinalMap
             RestoreHidden(); Overview=enabled; mapMarker.SetActive(enabled);
             ViewCamera.enabled=!enabled; overviewCamera.enabled=enabled;
             Cursor.lockState=enabled ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible=enabled;
+            if(enabled) { overviewZoom=1; UpdateOverview(); }
         }
         void UpdateOverview()
         {
             if (mapSurfaces == null) PrepareCutaway();
-            overviewSize=Mathf.Clamp(overviewSize-Input.mouseScrollDelta.y*3,12,90);
-            overviewCamera.orthographicSize=overviewSize;
-            Vector3 target=Feet+Vector3.up*2;
-            overviewCamera.transform.position=target+new Vector3(0,55,-70);
-            overviewCamera.transform.LookAt(target);
-            Vector3 delta = target - overviewCamera.transform.position;
-            var ray = new Ray(overviewCamera.transform.position, delta.normalized);
-            float limit = delta.magnitude - 1;
-            restore.Clear();
-            foreach (var surface in mapSurfaces)
-            {
-                if (!surface || !surface.enabled) continue;
-                Bounds bounds = surface.bounds;
-                bool blocks = bounds.size.sqrMagnitude > 9 && bounds.IntersectRay(ray, out float hit) && hit < limit;
-                if (blocks && !faded.ContainsKey(surface))
-                {
-                    var original = surface.sharedMaterials;
-                    faded.Add(surface, original);
-                    var replacement = new Material[original.Length];
-                    for (int i=0; i<replacement.Length; i++) replacement[i] = cutaway;
-                    surface.sharedMaterials = replacement;
-                }
-                else if (!blocks && faded.ContainsKey(surface)) restore.Add(surface);
-            }
-            foreach (var surface in restore) { surface.sharedMaterials = faded[surface]; faded.Remove(surface); }
+            overviewZoom=Mathf.Clamp(overviewZoom-Input.mouseScrollDelta.y*.08f,.45f,1.6f);
+            FrameOverview(overviewCamera.aspect);
+            UpdateMapCutaway();
         }
+        void FrameOverview(float aspect)
+        {
+            overviewCamera.transform.rotation=Quaternion.LookRotation(-overviewDirection,Vector3.up);
+            Vector3 center=worldBounds.center;
+            overviewCamera.transform.position=center+overviewDirection*150f;
+            // Project every corner, rather than guessing a zoom for one screen resolution.
+            float minX=float.PositiveInfinity,maxX=float.NegativeInfinity;
+            float minY=float.PositiveInfinity,maxY=float.NegativeInfinity;
+            for(int i=0;i<8;i++)
+            {
+                Vector3 corner=center+Vector3.Scale(worldBounds.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
+                Vector3 p=overviewCamera.transform.InverseTransformPoint(corner);
+                minX=Mathf.Min(minX,p.x);maxX=Mathf.Max(maxX,p.x);
+                minY=Mathf.Min(minY,p.y);maxY=Mathf.Max(maxY,p.y);
+            }
+            float fit=Mathf.Max((maxY-minY)*.5f,(maxX-minX)*.5f/Mathf.Max(.4f,aspect));
+            overviewCamera.orthographicSize=(fit+2f)*overviewZoom;
+            overviewCamera.transform.position+=overviewCamera.transform.right*((minX+maxX)*.5f)+overviewCamera.transform.up*((minY+maxY)*.5f);
+        }
+        void UpdateMapCutaway()
+        {
+            restore.Clear();
+            Vector3 target=Feet+Vector3.up*.9f;
+            Ray ray=overviewCamera.ViewportPointToRay(overviewCamera.WorldToViewportPoint(target));
+            float limit=Vector3.Dot(target-ray.origin,ray.direction)-.45f;
+            foreach(var surface in mapSurfaces)
+            {
+                if(!surface || !surface.enabled || surface.transform.IsChildOf(transform)) continue;
+                Bounds bounds=surface.bounds;
+                // Broadening the ray to the capsule's width keeps the whole body legible.
+                bounds.Expand(.9f);
+                bool blocks=bounds.size.sqrMagnitude>9 && bounds.IntersectRay(ray,out float hit) && hit<limit;
+                // Foreground walls become a cutaway, while floors, steps and devices remain solid.
+                bool wall=surface.transform.name.StartsWith("Bulkhead") || (surface.transform.parent && surface.transform.parent.name.StartsWith("Bulkhead"));
+                bool frontWall=wall && Vector3.Dot(bounds.center-worldBounds.center,overviewDirection)>0 && bounds.size.y>2;
+                bool fade=blocks || frontWall;
+                if(fade && !faded.ContainsKey(surface))
+                {
+                    var original=surface.sharedMaterials;faded.Add(surface,original);
+                    var replacement=new Material[original.Length];
+                    for(int i=0;i<replacement.Length;i++)replacement[i]=cutaway;
+                    surface.sharedMaterials=replacement;
+                }
+                else if(!fade && faded.ContainsKey(surface))restore.Add(surface);
+            }
+            foreach(var surface in restore){surface.sharedMaterials=faded[surface];faded.Remove(surface);}
+        }
+#if UNITY_EDITOR
+        public void SaveOverviewFrame(string path,int width=1280,int height=720)
+        {
+            bool wasOverview=Overview;
+            float zoom=overviewZoom;
+            SetOverview(true);
+            FrameOverview((float)width/height);
+            UpdateMapCutaway();
+            var target=RenderTexture.GetTemporary(width,height,24);
+            var previous=RenderTexture.active;
+            var pixels=new Texture2D(width,height,TextureFormat.RGB24,false);
+            try
+            {
+                overviewCamera.targetTexture=target;overviewCamera.Render();RenderTexture.active=target;
+                pixels.ReadPixels(new Rect(0,0,width,height),0,0);pixels.Apply();
+                System.IO.File.WriteAllBytes(path,pixels.EncodeToPNG());
+            }
+            finally
+            {
+                overviewCamera.targetTexture=null;RenderTexture.active=previous;
+                RenderTexture.ReleaseTemporary(target);Destroy(pixels);
+                SetOverview(wasOverview);overviewZoom=zoom;
+            }
+        }
+#endif
         void RestoreHidden()
         {
             foreach (var pair in faded) if (pair.Key) pair.Key.sharedMaterials = pair.Value;
             faded.Clear();
         }
         void OnDestroy() {RestoreHidden(); if(cutaway) Destroy(cutaway); if(overviewCamera) Destroy(overviewCamera.gameObject); if(Instance==this) Instance=null;}
+        void DrawFloorLabel(Vector3 anchor, string text, bool current)
+        {
+            Vector3 p=overviewCamera.WorldToScreenPoint(anchor);
+            float y=Screen.height-p.y;
+            if(y<90 || y>Screen.height-76 || p.x<40) return;
+            Rect box=new Rect(Mathf.Clamp(p.x-158f,10,Screen.width-156), y-15, 150,30);
+            Color previous=GUI.color;
+            GUI.color=new Color(.05f,.09f,.11f,.88f);
+            GUI.DrawTexture(box,Texture2D.whiteTexture);
+            GUI.color=current?new Color(1f,.78f,.33f):new Color(.76f,.85f,.89f);
+            GUI.DrawTexture(new Rect(box.x,box.y,3,30),Texture2D.whiteTexture);
+            GUI.Label(new Rect(box.x+9,box.y+3,142,28),text,label);
+            GUI.color=previous;
+        }
         void OnGUI()
         {
             if(!initialized) return;
@@ -231,13 +307,34 @@ namespace YesterdaysMe.FinalMap
                 GUI.Label(new Rect(30, Screen.height-72, Screen.width-60, 56), "昨日的我   /   谢谢每一个曾等待你的自己。",title);
                 return;
             }
+            if(Overview)
+            {
+                GUI.Box(new Rect(16,16,Mathf.Min(900,Screen.width-32),66),GUIContent.none);
+                GUI.Label(new Rect(30,24,Mathf.Min(870,Screen.width-60),52),CurrentObjective(),title);
+            }
+            else
+            {
             GUI.Box(new Rect(16,16,Mathf.Min(680,Screen.width-32),185),GUIContent.none);
             GUI.Label(new Rect(30,26,640,52),CurrentObjective(),title);
-            GUI.Label(new Rect(30,81,640,100),"WASD 移动 / Space 跳跃 / E 交互 / Tab 俯视 / Q 切换携带物\n1、2 选择录制槽 / R 开始·结束录制 / F 播放当前槽 / G 同时播放\n"+InventoryText(),label);
+            GUI.Label(new Rect(30,81,640,100),"WASD 移动 / Space 跳跃 / E 交互 / Tab 全图 / Q 切换携带物\n1、2 选择录制槽 / R 开始·结束录制 / F 播放当前槽 / G 同时播放\n"+InventoryText(),label);
+            }
             if(focused && !Overview) GUI.Label(new Rect(Screen.width*.5f-260,Screen.height-100,520,60),"[E] "+focused.Prompt,title);
             if(Time.unscaledTime<noticeUntil) GUI.Label(new Rect(30,212,Mathf.Min(800,Screen.width-60),80),notice,title);
             if(!Overview) GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-10,20,20),"+",label);
-            else GUI.Label(new Rect(30,Screen.height-70,700,50),"俯视观察中：滚轮缩放；遮挡角色的墙体变为半透明。Tab 回到第一人称。",label);
+            else
+            {
+                GUI.Label(new Rect(30,Screen.height-70,Screen.width-60,50),"2.5D 全图 · 三层侧剖面 / 金色 = 你的位置 / 滚轮缩放 / Tab 回到第一人称",label);
+                int level=Feet.y>21 && Feet.z<-49?3:(Feet.y>10 && Feet.z<-18?2:1);
+                DrawFloorLabel(new Vector3(18,4.7f,-9),"01   渡桥与升降台",level==1);
+                DrawFloorLabel(new Vector3(18,11.3f,-34),"02   双镜与联动桥",level==2);
+                DrawFloorLabel(new Vector3(18,23.4f,-60),"03   接光器与末门",level==3);
+                Vector3 point=overviewCamera.WorldToScreenPoint(Feet+Vector3.up*2.1f);
+                if(point.z>0)
+                {
+                    var old=GUI.color;GUI.color=new Color(1,.82f,.3f);
+                    GUI.Label(new Rect(point.x-40,Screen.height-point.y-20,120,40),"▼ 你在这里",title);GUI.color=old;
+                }
+            }
         }
         string CurrentObjective()
         {

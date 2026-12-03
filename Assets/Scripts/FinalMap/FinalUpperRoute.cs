@@ -136,7 +136,13 @@ namespace YesterdaysMe.FinalMap
             r.Require(aligned&&u.ReceiverStopped,"L3 recorded action freezes physically aligned receiver");
             r.Require(e.Echoes[1].Active,"L3 necessary beam does not dissolve final plate echo");
             yield return r.Walk(P(2.7f,-60.24f,23.5f));yield return r.Walk(P(6.2f,-60.24f,23.5f));
-            yield return r.Walk(P(10.4f,-60.24f,23.5f));yield return r.Walk(P(14.7f,-60.24f,23.5f));
+            yield return r.Walk(P(10.4f,-60.24f,23.5f));
+            // The ending takes control on entry. Walk until that trigger, not past it.
+            r.Rig.LookAt(r.Rig.Feet+Vector3.up*1.62f+Vector3.right);
+            r.Rig.MovementInput=Vector2.up;
+            float deadline=Time.time+3;
+            while(!u.Completed && Time.time<deadline)yield return null;
+            r.Rig.MovementInput=Vector2.zero;
             yield return r.Wait(.3f);r.Require(u.Completed,"L3 actual body crosses all gates to ME exit");
         }
     }
