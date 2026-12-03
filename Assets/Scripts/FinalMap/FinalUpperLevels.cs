@@ -26,6 +26,7 @@ namespace YesterdaysMe.FinalMap
         public FinalUpperDoor[] LowerDoors { get; private set; }
         Transform liftReceiver, mirrorReceiver, bridgeReceiver, stairReceiver, stairs, source;
         FinalBeam[] beams;
+        public FinalBeam TimingBeam => beams[5];
         Vector3 bridgeButtonBottom, receiverCenter;
         float receiverPhase, raiseRequestedAt = -1f;
         bool initialized, mirrorRewardUnlocked;

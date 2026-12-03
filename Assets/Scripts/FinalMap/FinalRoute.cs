@@ -40,6 +40,8 @@ public sealed class FinalRoute : MonoBehaviour {
   yield return null;
   yield return null;
   Rig.SaveOverviewFrame(path);
+  string wide=Option("-wideMapPath");
+  if(wide!=null) Rig.SaveOverviewFrame(wide,wide:true);
   Rig.SetOverview(false);
  }
  IEnumerator Run()
@@ -79,6 +81,7 @@ public sealed class FinalRoute : MonoBehaviour {
    }
    yield return null;
   }
+  Require(readout.HasLiveCrown, "live third-floor timing beam forms E crown");
   Require(readout.PresentationComplete, "all three optical feeds revealed");
   if (framePath != null) readout.SaveFrame(framePath);
  }

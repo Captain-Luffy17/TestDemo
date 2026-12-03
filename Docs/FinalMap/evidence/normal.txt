@@ -89,5 +89,6 @@ ROUTE L3 necessary beam does not dissolve final plate echo | (1.50, 23.34, -56.0
 ROUTE L3 actual body crosses all gates to ME exit | (14.25, 23.34, -60.24)
 ROUTE ME completed | (14.25, 23.34, -60.24)
 ROUTE ME readout uses straight live E base | (14.25, 23.34, -60.24)
+ROUTE live third-floor timing beam forms E crown | (14.25, 23.34, -60.24)
 ROUTE all three optical feeds revealed | (14.25, 23.34, -60.24)
 ROUTE PASS

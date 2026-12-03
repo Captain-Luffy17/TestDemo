@@ -32,10 +32,11 @@ namespace YesterdaysMe.FinalMap
         readonly Dictionary<Renderer,Material[]> originals = new Dictionary<Renderer,Material[]>();
         bool shown, built, faded;
         float started;
-        Vector3 center, overviewCenter;
+        Vector3 center, overviewCenter, readingDirection;
         float height, width;
         public bool Visible => shown;
         public bool PresentationComplete => shown && Time.unscaledTime-started>=10f;
+        public bool HasLiveCrown => upper.TimingBeam.Lit && upper.TimingBeam.EndPoint.x>upper.TimingBeam.StartPoint.x && Mathf.Abs(upper.TimingBeam.EndPoint.y-upper.TimingBeam.StartPoint.y)<.001f;
         public bool HasStraightBase => bottom && bottom.Lit && Mathf.Abs(bottom.EndPoint.y-bottom.StartPoint.y)<.001f && Mathf.Abs(bottom.EndPoint.z-bottom.StartPoint.z)<.001f && (bottom.EndPoint-bottom.StartPoint).sqrMagnitude>4f;
 
         public void Configure(FinalFloorOne first, FinalUpperLevels last)
@@ -47,7 +48,7 @@ namespace YesterdaysMe.FinalMap
         }
         void LateUpdate()
         {
-            if(!built && bottom && (bottom.EndPoint-bottom.StartPoint).sqrMagnitude>4f) Build();
+            if(!built && bottom && (bottom.EndPoint-bottom.StartPoint).sqrMagnitude>4f && upper.TimingBeam.EndPoint.y>bottom.StartPoint.y) Build();
             if(!built) return;
             if(!shown && upper.Completed && lower.FinalSupplyLit && HasStraightBase) BeginEnding();
             foreach(var guide in guides)
@@ -61,9 +62,8 @@ namespace YesterdaysMe.FinalMap
                     guide.rail.SetPositions(guide.points);
                     guide.sourceNode.position=guide.points[0];
                 }
-                float travelStart=1.1f+guide.circuit*1.6f+(guide.feeder?0:1.5f);
-                float progress=shown ? Mathf.Clamp01((Time.unscaledTime-started-travelStart)/(guide.feeder?1.5f:1.4f)) : (powered?1:0);
-                Reveal(guide,progress);
+                // The reveal changes viewpoint. Lit segments must remain lit across the exit trigger.
+                Reveal(guide,shown || powered ? 1f : 0f);
                 float brightness=shown && guide.feeder ? Mathf.Lerp(1,.13f,Mathf.Clamp01((Time.unscaledTime-started-6.5f)/2)) : 1;
                 Color lit=guide.color;lit.a*=brightness;guide.light.startColor=guide.light.endColor=lit;
             }
@@ -72,8 +72,16 @@ namespace YesterdaysMe.FinalMap
         void Build()
         {
             Vector3 e=bottom.StartPoint.x<bottom.EndPoint.x?bottom.StartPoint:bottom.EndPoint;
-            width=Vector3.Distance(bottom.StartPoint,bottom.EndPoint);height=width*1.18f;
-            Vector3 right=Vector3.right*width, up=Vector3.up*height;
+            // Look along the horizontal offset between the real lamps. Their two
+            // left ends line up on screen even though they are two floors apart.
+            Vector3 crown=upper.TimingBeam.StartPoint;
+            Vector3 along=Vector3.ProjectOnPlane(crown-e,Vector3.up).normalized;
+            readingDirection=(along+Vector3.up*.20f).normalized;
+            Vector3 screenRight=Vector3.Cross(Vector3.up,-readingDirection).normalized;
+            Vector3 screenUp=Vector3.Cross(-readingDirection,screenRight);
+            width=Mathf.Abs(Vector3.Dot(bottom.EndPoint-bottom.StartPoint,screenRight));
+            height=Vector3.Dot(crown-e,screenUp);
+            Vector3 right=screenRight*width, up=screenUp*height;
             Vector3 m=e-right*1.35f;
             center=e+up*.5f-right*.175f;
             overviewCenter=new Vector3(2,16,-30);
@@ -83,14 +91,14 @@ namespace YesterdaysMe.FinalMap
             Vector3 mirror=upper.HighMirrorSocket.transform.position+Vector3.up*1.15f;
             Vector3 timed=upper.MovingReceiver.position+Vector3.up*.4f;
             AddGuide("01 receiver → E spine",0,gold,.065f,first,new Vector3(e.x,first.y,first.z),new Vector3(e.x,first.y,e.z),e);
-            AddGuide("E spine and crown",0,gold,.14f,e,e+up,e+up+right);
+            AddGuide("E riser to timing lamp",0,gold,.14f,e,crown);
             AddGuide("02 high mirror → M",1,blue,.065f,mirror,new Vector3(m.x,mirror.y,mirror.z),new Vector3(m.x,mirror.y,m.z),m);
             AddGuide("M mirror crown",1,blue,.14f,m,m+up,m+up*.43f+right*.5f,m+up+right,m+right);
-            Vector3 middle=e+up*.5f;
+            Vector3 middle=Vector3.Lerp(e,crown,.5f);
             AddGuide("03 stopped receiver → E middle",2,white,.065f,timed,new Vector3(e.x+width*1.15f,timed.y,timed.z),new Vector3(e.x+width*1.15f,middle.y,middle.z),middle+right*.82f);
             AddGuide("E middle",2,white,.14f,middle+right*.82f,middle);
             // Dark guide rails and mirrors are visible before power reaches them.
-            Node("E bottom receiver",e); Node("E bottom source",e+right);
+            Node("E bottom receiver",e); Node("E bottom source",bottom.StartPoint==e?bottom.EndPoint:bottom.StartPoint);
             built=true;
         }
         void AddGuide(string title,int circuit,Color color,float thickness,params Vector3[] points)
@@ -138,7 +146,7 @@ namespace YesterdaysMe.FinalMap
             shown=true;started=Time.unscaledTime;sourceBeams=FindObjectsOfType<FinalBeam>();
             foreach (var line in FindObjectsOfType<LineRenderer>())
             {
-                if (line.gameObject!=bottom.gameObject && !owned.Contains(line.gameObject) && !line.forceRenderingOff)
+                if (line.gameObject!=bottom.gameObject && line.gameObject!=upper.TimingBeam.gameObject && !owned.Contains(line.gameObject) && !line.forceRenderingOff)
                     peripheralLines.Add(line);
             }
             var rig=FinalPlayerRig.Instance;rig.SetOverview(false);rig.ExternalInput=true;rig.MovementInput=Vector2.zero;
@@ -174,12 +182,12 @@ namespace YesterdaysMe.FinalMap
             foreach(var beam in sourceBeams)
             {
                 var line=beam.GetComponent<LineRenderer>();if(!line)continue;
-                if(beam==bottom){line.startWidth=line.endWidth=Mathf.Lerp(.045f,.14f,Mathf.Clamp01((t-4f)/2));continue;}
+                if(beam==bottom || beam==upper.TimingBeam){line.startWidth=line.endWidth=Mathf.Lerp(.045f,.14f,Mathf.Clamp01((t-4f)/2));continue;}
                 Color color=line.startColor;color.a=beamAlpha;line.startColor=line.endColor=color;
             }
             float blend=Mathf.SmoothStep(0,1,Mathf.Clamp01((t-1.5f)/5.5f));
             Vector3 target=Vector3.Lerp(overviewCenter,center,blend);
-            Vector3 direction=Vector3.Slerp(new Vector3(.55f,.42f,1).normalized,Vector3.back,blend);
+            Vector3 direction=Vector3.Slerp(new Vector3(-.70f,1.28f,.72f).normalized,readingDirection,blend);
             ending.transform.position=target+direction*125;ending.transform.LookAt(target);
             float finalSize=Mathf.Max(height*.68f,width*1.42f/Mathf.Max(.4f,ending.aspect));
             ending.orthographicSize=Mathf.Lerp(31,finalSize,blend);

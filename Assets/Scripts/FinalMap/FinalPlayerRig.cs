@@ -39,9 +39,9 @@ namespace YesterdaysMe.FinalMap
         float yaw, pitch, velocityY, noticeUntil, overviewZoom=1;
         public Camera OverviewCamera => overviewCamera;
         public int FadedSurfaceCount => faded.Count;
-        // A fixed side-section reveals the stair-step layout across all three floors.
-        // The small angle above and along the side preserves the depth of the 3D models.
-        readonly Vector3 overviewDirection = new Vector3(.20f, .38f, 1f).normalized;
+        // Elevated diagonal view: keep ground distances visible around the player.
+        readonly Vector3 overviewDirection = new Vector3(-.70f, 1.28f, .72f).normalized;
+        bool wholeMap;
         string notice;
         FinalInteractable focused;
         public FinalInteractable Focused => focused;
@@ -124,7 +124,11 @@ namespace YesterdaysMe.FinalMap
             Move();
             UpdateFocus();
             if(!Overview && Input.GetKeyDown(KeyCode.E)) InteractFocused();
-            if(Overview) UpdateOverview();
+            if(Overview)
+            {
+                if(Input.GetKeyDown(KeyCode.M)) { wholeMap=!wholeMap; overviewZoom=1; }
+                UpdateOverview();
+            }
             if(Feet.y < worldBounds.min.y-15) { Warp(Checkpoint); Notify("失足后回到安全位置；携带道具保留。"); }
         }
         void Move()
@@ -192,7 +196,7 @@ namespace YesterdaysMe.FinalMap
             RestoreHidden(); Overview=enabled; mapMarker.SetActive(enabled);
             ViewCamera.enabled=!enabled; overviewCamera.enabled=enabled;
             Cursor.lockState=enabled ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible=enabled;
-            if(enabled) { overviewZoom=1; UpdateOverview(); }
+            if(enabled) { wholeMap=false; overviewZoom=1; UpdateOverview(); }
         }
         void UpdateOverview()
         {
@@ -204,6 +208,13 @@ namespace YesterdaysMe.FinalMap
         void FrameOverview(float aspect)
         {
             overviewCamera.transform.rotation=Quaternion.LookRotation(-overviewDirection,Vector3.up);
+            if(!wholeMap)
+            {
+                Vector3 focus=Feet+Vector3.up*.9f;
+                overviewCamera.transform.position=focus+overviewDirection*80f;
+                overviewCamera.orthographicSize=13f*overviewZoom/Mathf.Min(1f,Mathf.Max(.5f,aspect));
+                return;
+            }
             Vector3 center=worldBounds.center;
             overviewCamera.transform.position=center+overviewDirection*150f;
             // Project every corner, rather than guessing a zoom for one screen resolution.
@@ -249,11 +260,13 @@ namespace YesterdaysMe.FinalMap
             foreach(var surface in restore){surface.sharedMaterials=faded[surface];faded.Remove(surface);}
         }
 #if UNITY_EDITOR
-        public void SaveOverviewFrame(string path,int width=1280,int height=720)
+        public void SaveOverviewFrame(string path,int width=1280,int height=720,bool wide=false)
         {
             bool wasOverview=Overview;
             float zoom=overviewZoom;
+            bool previousWide=wholeMap;
             SetOverview(true);
+            wholeMap=wide;
             FrameOverview((float)width/height);
             UpdateMapCutaway();
             var target=RenderTexture.GetTemporary(width,height,24);
@@ -269,7 +282,8 @@ namespace YesterdaysMe.FinalMap
             {
                 overviewCamera.targetTexture=null;RenderTexture.active=previous;
                 RenderTexture.ReleaseTemporary(target);Destroy(pixels);
-                SetOverview(wasOverview);overviewZoom=zoom;
+                SetOverview(wasOverview);wholeMap=previousWide;overviewZoom=zoom;
+                if(wasOverview) UpdateOverview();
             }
         }
 #endif
@@ -283,7 +297,7 @@ namespace YesterdaysMe.FinalMap
         {
             Vector3 p=overviewCamera.WorldToScreenPoint(anchor);
             float y=Screen.height-p.y;
-            if(y<90 || y>Screen.height-76 || p.x<40) return;
+            if(p.z<=0 || y<90 || y>Screen.height-76 || p.x<40 || p.x>Screen.width) return;
             Rect box=new Rect(Mathf.Clamp(p.x-158f,10,Screen.width-156), y-15, 150,30);
             Color previous=GUI.color;
             GUI.color=new Color(.05f,.09f,.11f,.88f);
@@ -323,7 +337,7 @@ namespace YesterdaysMe.FinalMap
             if(!Overview) GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-10,20,20),"+",label);
             else
             {
-                GUI.Label(new Rect(30,Screen.height-70,Screen.width-60,50),"2.5D 全图 · 三层侧剖面 / 金色 = 你的位置 / 滚轮缩放 / Tab 回到第一人称",label);
+                GUI.Label(new Rect(30,Screen.height-70,Screen.width-60,50),"斜俯视 · 金色标记为本体 / M 切换当前区域与三层全图 / 滚轮缩放 / Tab 返回",label);
                 int level=Feet.y>21 && Feet.z<-49?3:(Feet.y>10 && Feet.z<-18?2:1);
                 DrawFloorLabel(new Vector3(18,4.7f,-9),"01   渡桥与升降台",level==1);
                 DrawFloorLabel(new Vector3(18,11.3f,-34),"02   双镜与联动桥",level==2);
