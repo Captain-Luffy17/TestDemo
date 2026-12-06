@@ -68,11 +68,11 @@ namespace YesterdaysMe.FinalMap
             FirstDoorReceiver = Find("Layer3/LigherReceiper 2 (1)");
             FirstDoorReceiver.position = new Vector3(-8f,24.8f,-47.5f);
             BridgeLampSocket = Socket(Find("Layer2/BridgeCombine/LighterPlace (1)"), "L2_ReturnLamp", FinalItemKind.Lamp, "回访临时降台 · 过桥时取回", "L3_FinalLamp");
-            BridgeLampSocket.transform.position = new Vector3(2.1f,11.49f,-30.65f);
+            BridgeLampSocket.transform.position = new Vector3(2.5f,11.49f,-31.15f);
             BridgeLampSocket.CanInstall = () => ThirdVisited;
             BridgeLampSocket.LockedHint = "先完成双镜光路、启动楼梯；第三层灯才能接通这段返回线路。";
             bridgeReceiver = Find("Layer2/BridgeCombine/LigherReceiper (1)");
-            bridgeReceiver.position = new Vector3(2.1f,12.07f,-32.74f);
+            bridgeReceiver.position = new Vector3(2.5f,12.07f,-32.74f);
             StairLampSocket = Socket(Find("Layer2/LighterPlace"), "L2_StairLamp", FinalItemKind.Lamp, "楼梯供电 · 请保留此灯", "L2_StairLamp");
             stairReceiver = Find("Layer2/LigherReceiper 2");
             stairs = Find("Layer2/Stairs");
@@ -92,7 +92,7 @@ namespace YesterdaysMe.FinalMap
             FinalLampSocket = Socket(Find("Layer3/LighterPlace (1)"), "L3_FinalLamp", FinalItemKind.Lamp, "最终灯座 · 对齐移动接收器", "L3_FinalLamp");
             FinalButton = Instantiate(DoorButton.gameObject, Find("Layer3")).transform;
             FinalButton.name = "FinalStopButton";
-            FinalButton.position = new Vector3(1.5f, 23.55f, -57.2f);
+            FinalButton.position = new Vector3(9.9f,23.55f,-57.2f);
             MovingReceiver = Instantiate(FirstDoorReceiver.gameObject, Find("Layer3")).transform;
             MovingReceiver.name = "MovingReceipter";
             receiverCenter = new Vector3(11.54f, 29f, -59.9573f);
@@ -118,21 +118,33 @@ namespace YesterdaysMe.FinalMap
             BridgeMotion.RequestedExtended = Pressed(BridgeButton);
             Vector3 groundEye = GroundMirrorSocket.transform.position + Vector3.up * 1.15f;
             Vector3 highEye = HighMirrorSocket.transform.position + Vector3.up * 1.15f;
+            FinalOpticalMounts.Mirror(GroundMirrorSocket,groundEye,source.position,highEye);
+            FinalOpticalMounts.Mirror(HighMirrorSocket,highEye,groundEye,mirrorReceiver.position+Vector3.up*.4f);
+            FinalOpticalMounts.Receiver(liftReceiver,highEye+(groundEye-highEye).normalized*.85f,groundEye);
+            FinalOpticalMounts.Receiver(mirrorReceiver,mirrorReceiver.position+Vector3.up*.4f,highEye);
             bool groundMounted = GroundMirrorSocket.Installed != null;
             bool sourceHit = Beam(0, source.position, groundEye, groundMounted, source, GroundMirrorSocket.transform, gold);
             GroundCircuitLit = Beam(1, groundEye, highEye, sourceHit, GroundMirrorSocket.transform, HighMirrorSocket.transform, gold);
             MirrorCircuitLit = Beam(2, highEye, mirrorReceiver.position + Vector3.up * .4f, GroundCircuitLit && HighMirrorSocket.Installed != null, HighMirrorSocket.transform, mirrorReceiver, gold);
+            FinalOpticalMounts.Feedback(liftReceiver,GroundCircuitLit);
+            FinalOpticalMounts.Feedback(mirrorReceiver,MirrorCircuitLit);
             MirrorCircuitLit = mirrorContact.Transmit(MirrorCircuitLit, gold);
             if (MirrorCircuitLit) mirrorRewardUnlocked = true;
             if (mirrorRewardUnlocked && !StairLamp.Available) StairLamp.SetAvailable(true);
             Vector3 bridgeStart = BridgeLampSocket.transform.position + Vector3.up * 1.15f;
+            FinalOpticalMounts.Lamp(BridgeLampSocket,bridgeStart,bridgeReceiver.position+Vector3.up*.5f);
+            FinalOpticalMounts.Receiver(bridgeReceiver,bridgeReceiver.position+Vector3.up*.5f,bridgeStart);
             TemporaryLoweringLit = Beam(3, bridgeStart, bridgeReceiver.position + Vector3.up * .5f, ThirdVisited && BridgeLampSocket.Installed != null, BridgeLampSocket.transform, bridgeReceiver, blue);
+            FinalOpticalMounts.Feedback(bridgeReceiver,TemporaryLoweringLit);
             // Return power wins over the mirror's raise command; no competing coroutines or event ordering.
             bool raiseRequest = GroundCircuitLit && !TemporaryLoweringLit;
             if (!raiseRequest) raiseRequestedAt = -1f;
             else if (raiseRequestedAt < 0) { raiseRequestedAt = Time.time; player.Notify("升降台将在 4 秒后启动；请走上平台。桥踏板会一起升高。"); }
             LiftMotion.WantRaised = raiseRequest && Time.time - raiseRequestedAt >= 4f;
+            FinalOpticalMounts.Lamp(StairLampSocket,StairLampSocket.transform.position+Vector3.up*1.15f,stairReceiver.position+Vector3.up*.5f);
+            FinalOpticalMounts.Receiver(stairReceiver,stairReceiver.position+Vector3.up*.5f,StairLampSocket.transform.position+Vector3.up*1.15f);
             StairPowered = Beam(4, StairLampSocket.transform.position + Vector3.up * 1.15f, stairReceiver.position + Vector3.up * .5f, StairLampSocket.Installed != null, StairLampSocket.transform, stairReceiver, gold);
+            FinalOpticalMounts.Feedback(stairReceiver,StairPowered);
             StairPowered = stairContact.Transmit(StairPowered, gold);
             bool onStairs = player.Feet.y > 11.5f && player.Feet.y < 23.8f && player.Feet.x < -6.8f && player.Feet.z < -34;
             foreach (var r in stairVisuals) r.enabled = StairPowered || onStairs;
@@ -149,12 +161,18 @@ namespace YesterdaysMe.FinalMap
             // Lamp emits along one fixed X-axis. It does not automatically aim at the moving target.
             Vector3 finalStart = new Vector3(FinalLampSocket.transform.position.x, receiverCenter.y + .4f, receiverCenter.z);
             Vector3 finalEnd = new Vector3(receiverCenter.x + .8f, finalStart.y, finalStart.z);
+            FinalOpticalMounts.Lamp(FinalLampSocket,new Vector3(finalStart.x,24.5f,finalStart.z),finalStart);
+            FinalOpticalMounts.Receiver(MovingReceiver,MovingReceiver.position+Vector3.up*.4f,new Vector3(finalStart.x,finalStart.y,MovingReceiver.position.z));
+            var finalFace=MovingReceiver.GetComponent<FinalReceiverFace>();finalFace.SetAperture(.34f);
             bool finalLampOn = FinalLampSocket.Installed != null;
-            bool clear = Beam(5, finalStart, finalEnd, finalLampOn, FinalLampSocket.transform, MovingReceiver, blue);
-            bool aligned = Mathf.Abs(MovingReceiver.position.z - receiverCenter.z) < .32f;
+            bool riserClear=Beam(6,FinalLampSocket.OpticalPoint,finalStart,finalLampOn,FinalLampSocket.transform,FinalLampSocket.transform,blue);
+            bool clear = Beam(5, finalStart, finalEnd, riserClear, FinalLampSocket.transform, MovingReceiver, blue);
+            bool aligned = finalFace.Intersects(finalStart,finalEnd,.32f);
             FinalGateLit = timingContact.Transmit(clear && aligned && ReceiverStopped, blue);
+            finalFace.SetPowered(clear&&aligned);
             UpperDoors[0].RequestedOpen = FirstDoorSupply != null && FirstDoorSupply();
-            UpperDoors[1].RequestedOpen = MirrorCircuitLit && StairPowered;
+            // The staircase lamp powers traversal, not the final mirror-controlled gate.
+            UpperDoors[1].RequestedOpen = MirrorCircuitLit;
             UpperDoors[2].RequestedOpen = FinalGateLit;
             if (!Completed && player.Feet.x > 14.2f && player.Feet.y > 22.8f && player.Feet.z < -55 && UpperDoors[0].RequestedOpen && UpperDoors[1].RequestedOpen && FinalGateLit && (FinalBottomSupply == null || FinalBottomSupply()))
             {
@@ -197,3 +215,5 @@ namespace YesterdaysMe.FinalMap
         }
     }
 }
+
+

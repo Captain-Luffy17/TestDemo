@@ -36,7 +36,8 @@ namespace YesterdaysMe.FinalMap
             rig.LookAt(lower.SpawnFeet + Vector3.back * 10 + Vector3.up * 1.62f);
             rig.gameObject.AddComponent<FinalPlayerEchoes>();
             lower.Initialize();
-            upper.FirstDoorSupply = () => lower.FinalSupplyLit && lower.LiftAndMirrorPowered;
+            // The final Layer1 lamp supplies this gate independently of the early lift circuit.
+            upper.FirstDoorSupply = () => lower.FinalSupplyLit;
             upper.FinalBottomSupply = () => lower.EBottomLit;
             upper.Initialize();
             lower.SetFinalTarget(upper.FirstDoorReceiver);
