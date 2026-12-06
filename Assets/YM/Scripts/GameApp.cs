@@ -1,4 +1,4 @@
-// 应用外壳：标题、两关的装载、按键状态机、总览、暂停、结算，以及自动化自测/截图入口。
+// 应用外壳：标题、两关的装载、按键状态机、总览、暂停、结算。
 // 关卡优先从烘焙好的场景装载（Assets/YM/Scenes/Levels/*.unity，可在编辑器里直接看和改）；
 // 若该场景没进 Build Settings（例如还没烘焙），退回用代码现建，保证工程任何时候都能跑。
 
@@ -38,8 +38,6 @@ namespace YesterdaysMe.Game
 
         public Camera ActiveCamera => OverviewOpen ? OverviewCamera : Camera;
 
-        private string _testPath;
-        private string _shotsDir;
         private Coroutine _introRoutine;
         private Coroutine _spawnRoutine;
         // 关卡来自烘焙场景时记下它的场景句柄；为空表示这一关是运行时现建的。
@@ -82,16 +80,7 @@ namespace YesterdaysMe.Game
 
         private void Start()
         {
-            string[] args = Environment.GetCommandLineArgs();
-            _testPath = ArgValue(args, "-ymtest");
-            _shotsDir = ArgValue(args, "-ymshots");
-
-            if (!string.IsNullOrEmpty(_testPath))
-                StartCoroutine(RunSelfTest());
-            else if (!string.IsNullOrEmpty(_shotsDir))
-                StartCoroutine(RunScreenshots());
-            else
-                ShowTitle();
+            ShowTitle();
         }
 
         private void OnDestroy()
@@ -871,29 +860,6 @@ namespace YesterdaysMe.Game
             Application.Quit();
         }
 
-        // ───────────────────────── 自动化：自测与截图 ─────────────────────────
-
-        /// <summary>自动化测试专用：沿地面走向目标点，受真实碰撞约束，撞门/缺口就停住。</summary>
-        private IEnumerator WalkToward(Vector3 target, float seconds)
-        {
-            float elapsed = 0f;
-            while (elapsed < seconds)
-            {
-                // 走进出口会冻结 timeScale；测试协程不能因此停住。
-                if (LevelCompleted)
-                    yield break;
-                float dt = Time.timeScale > 0f ? Time.deltaTime : 0.02f;
-                Vector3 position = Player.transform.position;
-                Vector3 delta = new Vector3(target.x - position.x, 0f, target.z - position.z);
-                if (delta.magnitude < 0.35f)
-                    yield break;
-                Player.TestMove(delta.normalized, dt);
-                yield return null;
-                elapsed += dt;
-            }
-        }
-
-        /// <summary>自动化测试专用：结算会冻结 timeScale，这里用不受暂停影响的等待。</summary>
         private IEnumerator WaitUnscaled(float seconds)
         {
             float start = Time.unscaledTime;
@@ -901,201 +867,5 @@ namespace YesterdaysMe.Game
                 yield return null;
         }
 
-        private static string ArgValue(string[] args, string name)
-        {
-            for (int i = 0; i < args.Length - 1; i++)
-            {
-                if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))
-                    return args[i + 1];
-            }
-            return null;
-        }
-
-        private Mechanism MechanismById(string id)
-        {
-            if (Room == null) return null;
-            for (int i = 0; i < Room.Mechanisms.Count; i++)
-                if (Room.Mechanisms[i].Id == id)
-                    return Room.Mechanisms[i];
-            return null;
-        }
-
-        private IEnumerator RunSelfTest()
-        {
-            Time.captureDeltaTime = 1f / 50f;
-            List<string> checks = new List<string>();
-            bool pass = true;
-
-            void Check(string name, bool ok)
-            {
-                checks.Add((ok ? "PASS " : "FAIL ") + name);
-                if (!ok) pass = false;
-                Debug.Log((ok ? "PASS " : "FAIL ") + name);
-            }
-
-            yield return WaitUnscaled(0.5f);
-
-            // —— L1：录制到 A，影子替本人压板，桥展开；本人真的走过桥到出口 ——
-            StartLevel(0);
-            yield return WaitUnscaled(0.5f);
-            Mechanism bridge = MechanismById("BR");
-            Check("L1 初始桥收起", bridge != null && !bridge.IsOpen);
-
-            Recording.BeginRecording();
-            yield return WaitUnscaled(0.2f);
-            Player.Teleport(new Vector3(1.8f, 0.35f, -8.6f), 0f);
-            yield return WaitUnscaled(0.8f);
-            bool savedL1 = Recording.TrySave();
-            Check("L1 录像在静止地面保存", savedL1 && Recording.HasTrack);
-
-            Recording.BeginAttempt();
-            yield return WaitUnscaled(1.4f);
-            Check("L1 影子压住 A", Room.FindPlate("A") != null && Room.FindPlate("A").Pressed);
-            Check("L1 桥展开", MechanismById("BR") != null && MechanismById("BR").IsOpen);
-
-            yield return WalkToward(new Vector3(25f, 0f, 0f), 9f);
-            Check("L1 本人实际走过桥（未跌落）",
-                Player.transform.position.x > 17f && Player.transform.position.y > -1f);
-
-            Player.Teleport(new Vector3(27f, 0.3f, 0f), 90f);
-            yield return WaitUnscaled(0.6f);
-            Check("L1 本人进入出口后结算", LevelCompleted);
-
-            // —— L4：门一关闭时挡人；录制“压住约 5.8 秒再松开”；本人实际穿两道门 ——
-            StartLevel(1);
-            yield return WaitUnscaled(0.5f);
-
-            Player.Teleport(new Vector3(3.5f, 0.05f, -1f), 90f);
-            yield return WalkToward(new Vector3(18f, 0f, -1f), 5f);
-            Check("L4 门一关闭时挡住本人", Player.transform.position.x < 16f);
-
-            Recording.BeginRecording();
-            yield return WaitUnscaled(0.2f);
-            Player.Teleport(new Vector3(13f, 0.35f, -5f), 0f);
-            yield return WaitUnscaled(5.8f);
-            Player.Teleport(new Vector3(10.5f, 0.35f, -5f), 0f);
-            yield return WaitUnscaled(0.3f);
-            bool savedL4 = Recording.TrySave();
-            Check("L4 录像在静止地面保存", savedL4 && Recording.HasTrack);
-
-            Recording.BeginAttempt();
-            yield return WaitUnscaled(1.0f);
-            Check("L4 门一在 A 被压时打开", MechanismById("G1") != null && MechanismById("G1").IsOpen);
-            Check("L4 门二在 A 被压时仍关", MechanismById("G2") != null && !MechanismById("G2").IsOpen);
-
-            yield return WalkToward(new Vector3(19f, 0f, -1f), 5f);
-            Check("L4 本人趁门一开着进入凹室", Player.transform.position.x > 16.5f && Player.transform.position.x < 23f);
-
-            yield return WaitUnscaled(2.6f);
-            Check("L4 门二在 A 松开后打开", MechanismById("G2") != null && MechanismById("G2").IsOpen);
-
-            yield return WalkToward(new Vector3(26.5f, 0f, -1f), 5f);
-            Check("L4 本人实际穿过门二", Player.transform.position.x > 24f);
-
-            EchoPlate weight = Room.FindPlate("W");
-            Check("L4 重量板初始无箱", weight != null && !weight.Pressed);
-
-            // 货区：走进箱子背后把它推到 W，门三才开
-            yield return WalkToward(new Vector3(38.8f, 0f, -1f), 12f);
-            Check("L4 货箱被本人推到 W", weight != null && weight.Pressed);
-            Check("L4 门三在 W 被压时打开", MechanismById("G3") != null && MechanismById("G3").IsOpen);
-
-            // 绕过停在 W 上的货箱，再走向出口
-            yield return WalkToward(new Vector3(Player.transform.position.x, 0f, 0.5f), 2f);
-            yield return WalkToward(new Vector3(43.5f, 0f, 0.5f), 6f);
-            yield return WaitUnscaled(0.5f);
-            Check("L4 本人进入出口后结算", LevelCompleted);
-
-            StringBuilder json = new StringBuilder();
-            json.Append("{\n  \"pass\": ").Append(pass ? "true" : "false").Append(",\n  \"checks\": [\n");
-            for (int i = 0; i < checks.Count; i++)
-            {
-                json.Append("    \"").Append(checks[i].Replace("\"", "\\\"")).Append("\"");
-                json.Append(i < checks.Count - 1 ? ",\n" : "\n");
-            }
-            json.Append("  ]\n}\n");
-
-            string directory = Path.GetDirectoryName(_testPath);
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-            File.WriteAllText(_testPath, json.ToString(), new UTF8Encoding(false));
-            Debug.Log(json.ToString());
-
-            Application.Quit(pass ? 0 : 1);
-        }
-
-        private IEnumerator RunScreenshots()
-        {
-            Screen.SetResolution(1600, 900, false);
-            ShowTitle();
-            yield return WaitUnscaled(1.0f);
-            yield return Shot("01-title");
-
-            StartLevel(0);
-            yield return WaitUnscaled(1.0f);
-            yield return Shot("02-l1-start");
-
-            ToggleOverview();
-            yield return WaitUnscaled(0.3f);
-            yield return Shot("03-l1-overview");
-            ToggleOverview();
-            yield return WaitUnscaled(0.2f);
-
-            Recording.BeginRecording();
-            yield return WaitUnscaled(0.2f);
-            Player.Teleport(new Vector3(1.8f, 0.35f, -8.6f), 0f);
-            yield return WaitUnscaled(0.8f);
-            Recording.TrySave();
-            yield return WaitUnscaled(0.2f);
-            Recording.BeginAttempt();
-            yield return WaitUnscaled(1.4f);
-            yield return Shot("04-l1-attempt");
-
-            StartLevel(1);
-            yield return WaitUnscaled(1.0f);
-            yield return Shot("05-l4-start");
-
-            ToggleOverview();
-            yield return WaitUnscaled(0.3f);
-            yield return Shot("06-l4-overview");
-            ToggleOverview();
-            yield return WaitUnscaled(0.2f);
-
-            Recording.BeginRecording();
-            yield return WaitUnscaled(0.2f);
-            Player.Teleport(new Vector3(13f, 0.35f, -5f), 0f);
-            yield return WaitUnscaled(4.0f);
-            Player.Teleport(new Vector3(10.5f, 0.35f, -5f), 0f);
-            yield return WaitUnscaled(0.3f);
-            Recording.TrySave();
-            yield return WaitUnscaled(0.2f);
-            Recording.BeginAttempt();
-            yield return WaitUnscaled(1.2f);
-            yield return Shot("07-l4-attempt");
-            Debug.Log(string.Format("L4 ATTEMPT t={0:0.00} player={1} gate={2} open={3}",
-                Recording.Elapsed, Player.transform.position,
-                MechanismById("G1").transform.position, MechanismById("G1").IsOpen));
-            Player.Teleport(new Vector3(12.8f, 0.05f, -1f), 90f);
-            yield return WaitUnscaled(0.3f);
-            yield return Shot("08-l4-before-gate");
-            Player.Teleport(new Vector3(19f, 0.05f, -1f), 90f);
-            yield return WaitUnscaled(0.3f);
-            yield return Shot("09-l4-alcove");
-            Player.Teleport(new Vector3(31f, 0.05f, -1f), 90f);
-            yield return WaitUnscaled(0.3f);
-            yield return Shot("10-l4-cargo");
-
-            Application.Quit();
-        }
-
-        private IEnumerator Shot(string name)
-        {
-            Directory.CreateDirectory(_shotsDir);
-            string path = Path.Combine(_shotsDir, name + ".png");
-            ScreenCapture.CaptureScreenshot(path, 1);
-            yield return null;
-            yield return new WaitForEndOfFrame();
-            Debug.Log("SCREENSHOT " + path);
-        }
     }
 }

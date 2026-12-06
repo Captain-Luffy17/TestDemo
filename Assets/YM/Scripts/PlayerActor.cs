@@ -123,15 +123,6 @@ namespace YesterdaysMe.Game
                 Camera.transform.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
             }
 
-            /// <summary>自动化测试专用：直接以角色控制器速度走一步，仍受墙体、门和桥的碰撞约束。</summary>
-            public void TestMove(Vector3 direction, float deltaTime)
-            {
-                if (direction.sqrMagnitude > 1f)
-                    direction.Normalize();
-                _verticalVelocity = _cc.isGrounded ? -1.5f : _verticalVelocity + Gravity * deltaTime;
-                _cc.Move(new Vector3(direction.x * MoveSpeed, _verticalVelocity, direction.z * MoveSpeed) * deltaTime);
-            }
-
             /// <summary>保存录像只有在“静止地面”上才成立：桥面、门、移动平台都不行。</summary>
             public bool StandingOnStaticGround()
             {

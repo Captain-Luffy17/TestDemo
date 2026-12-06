@@ -1,0 +1,102 @@
+﻿Unity场景,层级索引,场景路径,原Prefab,网格,组件,世界X,世界Y,世界Z,局部轴宽(m),局部轴高(m),局部轴深(m),对应模型
+TestScence,0,Map,,,Transform,0.0,0.0,0.0,0.0,0.0,0.0,保留原件
+TestScence,0/0,Map/Block,Assets/Prefab/Test/Block.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",9.0,-0.5,0.0,31.999799728393555,1.0,3.5,Gallery_01
+TestScence,0/1,Map/Block,Assets/Prefab/Test/Block.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",4.625,17.75,0.5,23.250446319580078,1.0,3.5,Gallery_02
+TestScence,0/2,Map/Block,Assets/Prefab/Test/Block.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",2.5,3.0,8.020000457763672,14.0,1.0,3.5,Gallery_03
+TestScence,0/3,Map/Block,Assets/Prefab/Test/Block.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",2.1458992958068848,12.07819938659668,11.600000381469727,16.680009841918945,1.0975284576416016,3.5,Gallery_04
+TestScence,0/4,Map/Block,Assets/Prefab/Test/Block.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",9.979999542236328,6.320000171661377,9.869999885559082,7.000001907348633,1.0,3.5000009536743164,Gallery_05
+TestScence,0/5,Map/Block,Assets/Prefab/Test/Block.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",-5.25,-0.49999991059303284,4.4449992179870605,10.759002685546875,1.0,3.5000007152557373,Gallery_06
+TestScence,0/6,Map/Block,Assets/Prefab/Test/Block.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",-5.25,17.75,7.695000648498535,11.755287170410156,1.0,3.5000007152557373,Gallery_07
+TestScence,0/7,Map/Block,,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",22.184999465942383,17.75,0.5200004577636719,5.45005989074707,1.0,3.5,Gallery_08
+TestScence,0/8,Map/Rear Spur,,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",2.4000000953674316,-0.5,-3.0,3.200000047683716,1.0,2.200000047683716,Gallery_09
+TestScence,0/9,Map/Connector,,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",2.4000000953674316,-0.5,-1.899999976158142,1.5,1.0,1.399999976158142,Gallery_10
+TestScence,0/10,Map/Safety Floor,,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",0.5,-3.0,0.0,18.0,0.3499999940395355,14.0,保留原件
+TestScence,0/11,Map/Pressure Plate,,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer,PressurePlate",2.4000000953674316,0.11999999731779099,-3.0,1.600000023841858,0.23999999463558197,1.5,EchoPlate_01
+TestScence,0/12,Map/Bridge,,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer,Rigidbody,SlidingDoor",14.899999618530273,18.170000076293945,0.5500001907348633,3.0,0.30000001192092896,2.5999999046325684,SlidingBridge_01
+TestScence,0/13,Map/Exit Point,,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer,ExitGoal",20.5,17.280000686645508,4.050000190734863,1.2000000476837158,2.200000047683716,2.4000000953674316,ExitBeacon_01
+TestScence,0/14,Map/Air Wall,Assets/Prefab/Test/Air Wall - West.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",34.0,3.0,0.0,0.3499999940395355,10.0,14.0,保留原件
+TestScence,0/15,Map/Air Wall1,Assets/Prefab/Test/Air Wall - West.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",0.5,3.621000051498413,-9.25,18.0,10.0,0.3499999940395355,保留原件
+TestScence,0/16,Map/Air Wall2,Assets/Prefab/Test/Air Wall - West.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",0.5,3.0,19.25,18.0,10.0,0.3499999940395355,保留原件
+TestScence,0/17,Map/Air Wall,Assets/Prefab/Test/Air Wall - West.prefab,Cube,"Transform,MeshFilter,BoxCollider,MeshRenderer",-20.25,3.0,0.0,0.3499999940395355,10.0,14.0,保留原件
+TestScence,1,Level UI,,,"RectTransform,Canvas,CanvasScaler,GraphicRaycaster",320.0,240.0,0.0,0.0,0.0,0.0,保留原件
+TestScence,1/0,Level UI/Status,,,"RectTransform,CanvasRenderer,Text",8.0,472.0,0.0,0.0,0.0,0.0,保留原件
+TestScence,1/1,Level UI/Objective,,,"RectTransform,CanvasRenderer,Text",632.0,472.0,0.0,0.0,0.0,0.0,保留原件
+TestScence,1/2,Level UI/Completion,,,"RectTransform,CanvasRenderer,Text",320.0,240.0,0.0,0.0,0.0,0.0,保留原件
+TestScence,2,S - Player Start,Assets/Prefab/Test/S - Player Start.prefab,Capsule,"Transform,MeshFilter,CapsuleCollider,MeshRenderer,Rigidbody,PlayerController",22.469999313354492,1.100000023841858,0.0,1.0,2.0,1.0,保留原件
+TestScence,2/0,S - Player Start/Camera,Assets/Prefab/Test/S - Player Start.prefab,,"Transform,Camera,AudioListener,MouseLook",22.469999313354492,1.600000023841858,0.0,0.0,0.0,0.0,保留原件
+TestScence,3,Player Blob Shadow,,Cylinder,"Transform,MeshFilter,MeshRenderer,BlobShadow",0.029999999329447746,0.0,0.0,0.7000000715255723,0.03999999910593033,0.4500000953674288,保留原件
+TestScence,4,Ghost,,Capsule,"Transform,MeshFilter,CapsuleCollider,MeshRenderer,Rigidbody,GhostPlayback",5.199999809265137,1.100000023841858,0.0,1.0,2.0,1.0,保留原件
+TestScence,5,Ghost Blob Shadow,,Cylinder,"Transform,MeshFilter,MeshRenderer,BlobShadow",0.0,0.0,0.0,0.7000000715255723,0.03999999910593033,0.4500000953674288,保留原件
+TestScence,6,Playback Manager,,,"Transform,PlaybackManager",0.0,0.0,0.0,0.0,0.0,0.0,保留原件
+TestScence,7,Directional Light,,,"Transform,Light",0.0,0.0,0.0,0.0,0.0,0.0,保留原件
+TestScence,8,Main Camera,,,"Transform,Camera",53.069244384765625,34.684356689453125,-31.98021125793457,0.0,0.0,0.0,保留原件
+TestFinalScene,0,Main Camera,,,"Transform,Camera,AudioListener",0.0,1.0,-10.0,0.0,0.0,0.0,保留原件
+TestFinalScene,1,Directional Light,,,"Transform,Light",0.0,3.0,0.0,0.0,0.0,0.0,保留原件
+TestFinalScene,2,Layer1,,,Transform,3.2889492511749268,4.617842197418213,-5.92939567565918,0.0,0.0,0.0,保留原件
+TestFinalScene,2/0,Layer1/Box,Assets/Prefab/Final/Box.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",12.399999618530273,5.119999885559082,-17.71939468383789,1.0,1.0,1.0,Cargo_01
+TestFinalScene,2/1,Layer1/LighterPlace,Assets/Prefab/Final/LighterPlace.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",14.288949012756348,4.742842197418213,4.25,1.0,0.25,1.0,LampDock_01
+TestFinalScene,2/2,Layer1/LighterPlace 2,Assets/Prefab/Final/LighterPlace.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",-7.081050872802734,5.242836952209473,-7.0,0.9999998807907104,0.2499999701976776,1.0,LampDock_01
+TestFinalScene,2/3,Layer1/UpPlate,Assets/Prefab/Final/UpPlate.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",14.288949012756348,4.742842197418213,-4.25,1.0,0.25,1.0,LiftDeck_01
+TestFinalScene,2/4,Layer1/UpPlate2,Assets/Prefab/Final/UpPlate.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",14.288949012756348,4.742841720581055,-17.75,1.0,0.25,1.0,LiftDeck_01
+TestFinalScene,2/5,Layer1/LigherReceiper,Assets/Prefab/Final/LigherReceiper.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",14.288949012756348,27.492841720581055,-4.25,1.0,0.25,1.0,OpticHead_01
+TestFinalScene,2/6,Layer1/LigherReceiper 2,Assets/Prefab/Final/LigherReceiper.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.5389492511749268,5.097842216491699,-4.25,1.000000238418579,0.2500000596046448,1.0,OpticHead_01
+TestFinalScene,2/7,Layer1/Lighter,Assets/Prefab/Final/Lighter.prefab,Capsule,"Transform,MeshFilter,MeshRenderer,CapsuleCollider",3.6639492511749268,5.495441436767578,-18.232738494873047,0.25,0.75,0.25,HandLamp_01
+TestFinalScene,2/8,Layer1/Mirror,Assets/Prefab/Final/Mirror.prefab,Sphere,"Transform,MeshFilter,MeshRenderer,SphereCollider",5.288949012756348,5.467842102050781,-18.399394989013672,0.5,0.5,0.5,MirrorGlass_01
+TestFinalScene,2/9,Layer1/Button&Bridge,,,Transform,3.2889492511749268,4.617842197418213,-5.92939567565918,0.0,0.0,0.0,保留原件
+TestFinalScene,2/9/0,Layer1/Button&Bridge/Button,Assets/Prefab/Final/Button.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",-1.2110507488250732,4.742842197418213,-4.25,1.0,0.25,1.0,CallButton_01
+TestFinalScene,2/9/1,Layer1/Button&Bridge/Bridge,Assets/Prefab/Final/Bridge.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",-7.711050987243652,4.742836952209473,-6.875,1.0,0.25,3.25,ServiceBridge_01
+TestFinalScene,2/10,Layer1/Plane,,,Transform,3.2889492511749268,4.617842197418213,-5.92939567565918,0.0,0.0,0.0,保留原件
+TestFinalScene,2/10/0,Layer1/Plane/Plane1,Assets/Prefab/Final/Plane.prefab,Plane,"Transform,MeshFilter,MeshRenderer,MeshCollider",3.2888998985290527,4.617842197418213,0.5706052780151367,24.798917770385742,5.50646589889364e-16,11.799324750900269,BayFloor_01
+TestFinalScene,2/10/1,Layer1/Plane/Plane2,Assets/Prefab/Final/Plane.prefab,Plane,"Transform,MeshFilter,MeshRenderer,MeshCollider",3.2888998985290527,4.617842197418213,-13.429396629333496,24.798917770385742,5.50646589889364e-16,9.799489974975586,BayFloor_02
+TestFinalScene,3,Layer2,,,Transform,13.976497650146484,3.1168320178985596,-18.1796817779541,0.0,0.0,0.0,保留原件
+TestFinalScene,3/0,Layer2/Door,Assets/Prefab/Final/Door.prefab,,Transform,1.4764976501464844,11.49183177947998,-31.125286102294922,0.0,0.0,0.0,保留原件
+TestFinalScene,3/0/0,Layer2/Door/DoorFrame,Assets/Prefab/Final/Door.prefab,,Transform,-1.0235023498535156,11.49183177947998,-31.125286102294922,0.0,0.0,0.0,保留原件
+TestFinalScene,3/0/0/0,Layer2/Door/DoorFrame/Cube,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.4782485961914062,13.99530029296875,-25.082300186157227,0.5,5.377679347991943,11.044107437133789,Bulkhead_01
+TestFinalScene,3/0/0/1,Layer2/Door/DoorFrame/Cube (2),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.4782485961914062,15.339400291442871,-31.20730209350586,0.5,2.6897201538085938,1.2945163249969482,Lintel_01
+TestFinalScene,3/0/0/2,Layer2/Door/DoorFrame/Cube (1),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.4782485961914062,13.995800018310547,-38.04840087890625,0.5,5.378376483917236,12.506753921508789,Bulkhead_02
+TestFinalScene,3/0/1,Layer2/Door/Door,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.4800004959106445,12.589400291442871,-31.20730209350586,0.5,2.6897201538085938,1.2945163249969482,Shutter_01
+TestFinalScene,3/1,Layer2/Door (1),,,Transform,7.476497650146484,11.49183177947998,-31.125286102294922,0.0,0.0,0.0,保留原件
+TestFinalScene,3/1/0,Layer2/Door (1)/DoorFrame,,,Transform,4.976497650146484,11.49183177947998,-31.125286102294922,0.0,0.0,0.0,保留原件
+TestFinalScene,3/1/0/0,Layer2/Door (1)/DoorFrame/Cube,,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",7.4782490730285645,13.99530029296875,-25.082300186157227,0.5,5.377679347991943,11.044107437133789,Bulkhead_01
+TestFinalScene,3/1/0/1,Layer2/Door (1)/DoorFrame/Cube (2),,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",7.4782490730285645,15.339400291442871,-31.20730209350586,0.5,2.6897201538085938,1.2945163249969482,Lintel_01
+TestFinalScene,3/1/0/2,Layer2/Door (1)/DoorFrame/Cube (1),,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",7.4782490730285645,13.995800018310547,-38.04840087890625,0.5,5.378376483917236,12.506753921508789,Bulkhead_02
+TestFinalScene,3/1/1,Layer2/Door (1)/Door,,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",7.4800004959106445,12.589400291442871,-31.20730209350586,0.5,2.6897201538085938,1.2945163249969482,Shutter_01
+TestFinalScene,3/2,Layer2/Receipter&Mirror,,,Transform,0.5389490127563477,-11.553168296813965,-33.169681549072266,0.0,0.0,0.0,保留原件
+TestFinalScene,3/2/0,Layer2/Receipter&Mirror/LigherReceiper,Assets/Prefab/Final/LigherReceiper.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",11.538949012756348,11.321831703186035,-31.490285873413086,1.0,0.25,1.0,PairedCell_01
+TestFinalScene,3/2/1,Layer2/Receipter&Mirror/MirrorPlace,Assets/Prefab/Final/MirrorPlace.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",11.538949012756348,11.321831703186035,-31.490285873413086,1.0,0.25,1.0,MirrorYoke_01
+TestFinalScene,3/3,Layer2/Receipter&Mirror 2,,,Transform,0.5389490127563477,27.94683265686035,-43.66968536376953,0.0,0.0,0.0,保留原件
+TestFinalScene,3/3/0,Layer2/Receipter&Mirror 2/LigherReceiper,Assets/Prefab/Final/LigherReceiper.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",11.538949012756348,50.821834564208984,-41.99028778076172,1.0,0.25,1.0,PairedCell_01
+TestFinalScene,3/3/1,Layer2/Receipter&Mirror 2/MirrorPlace,Assets/Prefab/Final/MirrorPlace.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",11.538949012756348,50.821834564208984,-41.99028778076172,1.0,0.25,1.0,MirrorYoke_01
+TestFinalScene,3/4,Layer2/Plane,,,Transform,13.976497650146484,3.1168320178985596,-18.1796817779541,0.0,0.0,0.0,保留原件
+TestFinalScene,3/4/0,Layer2/Plane/Plane (3),Assets/Prefab/Final/Plane.prefab,Plane,"Transform,MeshFilter,MeshRenderer,MeshCollider",8.857297897338867,11.180000305175781,-31.849998474121094,12.160488367080688,5.50646589889364e-16,24.798917770385742,BayFloor_03
+TestFinalScene,3/4/1,Layer2/Plane/Plane (4),Assets/Prefab/Final/Plane.prefab,Plane,"Transform,MeshFilter,MeshRenderer,MeshCollider",-4.981401443481445,11.180000305175781,-31.849998474121094,9.757757782936096,5.50646589889364e-16,24.798917770385742,BayFloor_04
+TestFinalScene,3/5,Layer2/UpPlate,Assets/Prefab/Final/UpPlate.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",11.538949012756348,11.321833610534668,-41.99028778076172,1.0,0.25,1.0,LiftDeck_01
+TestFinalScene,3/6,Layer2/Button,Assets/Prefab/Final/Button.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",6.0864973068237305,11.49183177947998,-39.70968246459961,1.0,0.25,1.0,CallButton_01
+TestFinalScene,3/7,Layer2/Bridge,Assets/Prefab/Final/Bridge.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.4764976501464844,11.314831733703613,-31.125286102294922,1.000000238418579,0.25,3.2500009536743164,ServiceBridge_01
+TestFinalScene,3/8,Layer2/Stairs,,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",-8.723503112792969,17.2994327545166,-41.692283630371094,1.0,0.20000001788139343,16.90325927734375,Incline_01
+TestFinalScene,3/9,Layer2/LigherReceiper 2,Assets/Prefab/Final/LigherReceiper.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",-8.020000457763672,12.589400291442871,-31.20730209350586,0.5,2.6897201538085938,1.2945163249969482,OpticHeadMast_01
+TestFinalScene,3/10,Layer2/LighterPlace,Assets/Prefab/Final/LighterPlace.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.4800004959106445,12.589400291442871,-31.20730209350586,0.5,2.6897201538085938,1.2945163249969482,LampDockMast_01
+TestFinalScene,4,Layer3,,,Transform,15.415454864501953,3.3071937561035156,-62.217323303222656,0.0,0.0,0.0,保留原件
+TestFinalScene,4/0,Layer3/Plane,Assets/Prefab/Final/Plane.prefab,Plane,"Transform,MeshFilter,MeshRenderer,MeshCollider",3.288900375366211,23.299999237060547,-60.150001525878906,24.798917770385742,5.50646589889364e-16,24.798917770385742,BayFloor_05
+TestFinalScene,4/1,Layer3/LighterPlace (1),Assets/Prefab/Final/LighterPlace.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",1.4800004959106445,24.589401245117188,-59.95730209350586,0.5,2.6897201538085938,1.2945163249969482,LampDockMast_01
+TestFinalScene,4/2,Layer3/LigherReceiper 2 (1),Assets/Prefab/Final/LigherReceiper.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",-8.020000457763672,24.589401245117188,-59.95730209350586,0.5,2.6897201538085938,1.2945163249969482,OpticHeadMast_01
+TestFinalScene,4/3,Layer3/LigherReceiper,Assets/Prefab/Final/LigherReceiper.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",11.538949012756348,23.487194061279297,-61.49028778076172,1.0,0.25,1.0,OpticHead_01
+TestFinalScene,4/4,Layer3/Door,Assets/Prefab/Final/Door.prefab,,Transform,4.415454864501953,23.527193069458008,-59.412925720214844,0.0,0.0,0.0,保留原件
+TestFinalScene,4/4/0,Layer3/Door/DoorFrame,Assets/Prefab/Final/Door.prefab,,Transform,1.9154548645019531,23.527193069458008,-59.412925720214844,0.0,0.0,0.0,保留原件
+TestFinalScene,4/4/0/0,Layer3/Door/DoorFrame/Cube,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",4.417205810546875,26.030662536621094,-53.36994171142578,0.5,5.377679347991943,11.044107437133789,Bulkhead_01
+TestFinalScene,4/4/0/1,Layer3/Door/DoorFrame/Cube (2),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",4.417205810546875,27.3747615814209,-59.49494171142578,0.5,2.6897201538085938,1.2945163249969482,Lintel_01
+TestFinalScene,4/4/0/2,Layer3/Door/DoorFrame/Cube (1),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",4.417205810546875,26.03116226196289,-66.33604431152344,0.5,5.378376483917236,12.506753921508789,Bulkhead_02
+TestFinalScene,4/4/1,Layer3/Door/Door,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",4.418957710266113,24.6247615814209,-59.49494171142578,0.5,2.6897201538085938,1.2945163249969482,Shutter_01
+TestFinalScene,4/5,Layer3/Door (1),Assets/Prefab/Final/Door.prefab,,Transform,8.415454864501953,23.527193069458008,-59.412925720214844,0.0,0.0,0.0,保留原件
+TestFinalScene,4/5/0,Layer3/Door (1)/DoorFrame,Assets/Prefab/Final/Door.prefab,,Transform,5.915454864501953,23.527193069458008,-59.412925720214844,0.0,0.0,0.0,保留原件
+TestFinalScene,4/5/0/0,Layer3/Door (1)/DoorFrame/Cube,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",8.417205810546875,26.030662536621094,-53.36994171142578,0.5,5.377679347991943,11.044107437133789,Bulkhead_01
+TestFinalScene,4/5/0/1,Layer3/Door (1)/DoorFrame/Cube (2),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",8.417205810546875,27.3747615814209,-59.49494171142578,0.5,2.6897201538085938,1.2945163249969482,Lintel_01
+TestFinalScene,4/5/0/2,Layer3/Door (1)/DoorFrame/Cube (1),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",8.417205810546875,26.03116226196289,-66.33604431152344,0.5,5.378376483917236,12.506753921508789,Bulkhead_02
+TestFinalScene,4/5/1,Layer3/Door (1)/Door,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",8.418956756591797,24.6247615814209,-59.49494171142578,0.5,2.6897201538085938,1.2945163249969482,Shutter_01
+TestFinalScene,4/6,Layer3/Door (2),Assets/Prefab/Final/Door.prefab,,Transform,12.825454711914062,23.527193069458008,-59.412925720214844,0.0,0.0,0.0,保留原件
+TestFinalScene,4/6/0,Layer3/Door (2)/DoorFrame,Assets/Prefab/Final/Door.prefab,,Transform,10.325454711914062,23.527193069458008,-59.412925720214844,0.0,0.0,0.0,保留原件
+TestFinalScene,4/6/0/0,Layer3/Door (2)/DoorFrame/Cube,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",12.8272066116333,26.030662536621094,-53.36994171142578,0.5,5.377679347991943,11.044107437133789,Bulkhead_01
+TestFinalScene,4/6/0/1,Layer3/Door (2)/DoorFrame/Cube (2),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",12.8272066116333,27.3747615814209,-59.49494171142578,0.5,2.6897201538085938,1.2945163249969482,Lintel_01
+TestFinalScene,4/6/0/2,Layer3/Door (2)/DoorFrame/Cube (1),Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",12.8272066116333,26.03116226196289,-66.33604431152344,0.5,5.378376483917236,12.506753921508789,Bulkhead_02
+TestFinalScene,4/6/1,Layer3/Door (2)/Door,Assets/Prefab/Final/Door.prefab,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",12.828957557678223,24.6247615814209,-59.49494171142578,0.5,2.6897201538085938,1.2945163249969482,Shutter_01
+TestFinalScene,4/7,Layer3/EndPoint,,Cube,"Transform,MeshFilter,MeshRenderer,BoxCollider",15.038949012756348,23.45719337463379,-59.81732177734375,1.0,0.25,1.0,ExitBeacon_02

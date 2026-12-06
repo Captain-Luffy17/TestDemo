@@ -1,35 +1,21 @@
-# YesterdaysMe 录制回放 Demo
+# YesterdaysMe · 昨日的我
 
-## 可玩灰盒 v0.3（2026-11-21）
+Unity 源工程，使用 **Unity 2022.3.62f2c1 (92e6e6be66dc)**。
 
-依据 2026-11-18 小组提案扩展为两关可玩灰盒：**L1 留在昨天**（过去的自己站上回声板，桥为你伸出）与 **L4 错时门廊**（门一靠压住、门二靠压过再松开、门三靠把货箱推上重量板）。含第一人称移动、R 录制 / F 重演、单槽 20 秒、影子播完留在最后位置、Tab **固定斜侧 2.5D 全室总览**与暂停。
+## 打开与运行
 
-v0.3 的重点：总览从俯视改回提案里的斜侧 2.5D（正交相机 + 高墙剖面 + 0.85 米墙裙）；两关都加了二层廊桥、楼梯、管线、窗、储物柜、长椅、货箱等结构；人物与影子换成组里提供的 `ModelA` / `ModelB` 两个 FBX，因为它们没有骨骼，动作用程序化方式适配（朝向、呼吸、步幅、第一人称手脚与挂灯摆动）。
+1. 在 Unity Hub 中选择“添加项目”，选中本工程根目录。
+2. 使用上述 Unity 版本打开，等待首次资源导入及包解析完成。首次打开需访问 Unity 包注册服务或具备相应标准包缓存。
+3. 在 Project 面板打开 **Assets/TestFinalScene.unity**。
+4. 点击 Play，在 Game 视图操作。建议使用正常16:9比例。
+5. 点击 Game 画面锁定鼠标；按 Esc 释放鼠标。结束或重新开始游戏时退出 Play，再点击 Play。
 
-- **只想试玩、不想装 Unity**：到 [Releases · ym-v0.3](https://github.com/Captain-Luffy17/TestDemo/releases/tag/ym-v0.3) 下载 `YesterdaysMe-v0.3-win64.zip`，解压后双击 `YesterdaysMe.exe`。
-- **要看工程**：`git checkout Yiyan` → 用 Unity **2022.3.62f1c1** 打开工程 → 运行 `Assets/YM/Scenes/PlayableDemo.unity`。
-- **要改关卡**：两关已经是真正的场景文件（[L1.unity](Assets/YM/Scenes/Levels/L1.unity)、[L4.unity](Assets/YM/Scenes/Levels/L4.unity)），双击就能在 Scene 视图里看见地面、墙、楼梯、廊桥、管线、货箱、机关，直接拖动和改数值，不用读代码。材质在 `Assets/YM/Resources/Palette/`。改了 `Levels.cs` 的布局代码后，用菜单 `YesterdaysMe > Bake > 3 - Bake Everything` 重新生成。
-- `Build/` 不进 Git；需要自己打包时走菜单 `YesterdaysMe > Playable > Build Windows Player`。
-- 详细规则、两关解法、代码结构、自测与截图命令见 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)。
+WASD 移动，鼠标观察，Space 跳跃，E 拾取/安装/取回，Q 切换携带物。1、2选残影槽，R开始/结束录制，F播放当前槽，G同时播放两槽。Tab切换俯视，俯视中M切换区域/全图，滚轮缩放；Esc只释放指针，不暂停世界时间。
 
-> 说明：为让工程能在本机离线打开，已从 `Packages/manifest.json` 移除仅开发用的 `com.anklebreaker.unity-mcp` Git 包；游戏本身不依赖它。需要 MCP 时在联网环境恢复即可。
+具体操作见 [游戏操作说明](docs/游戏操作说明.md)，关卡设计见 [关卡设计说明](docs/关卡设计说明.md)。
 
-## 生成与运行（旧版单房 Demo）
+> 仓库说明：本分支（`Yiyan`）已用这份完整交付版替换早先的两关灰盒。旧版说明留存在 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)，仅作历史参考，入口以 `Assets/TestFinalScene.unity` 为准。
 
+正式游戏由场景内Bootstrap正常初始化，无需运行任何生成场景或自动演示菜单。其他原有场景及美术源素材一并保留；正式入口为TestFinalScene。本工程需要支持该Unity版本的桌面系统和键盘鼠标。
 
-1. 打开 Unity 2022.3.62f1c1 工程。
-2. 在菜单栏点击 **YesterdaysMe > Build Demo Scene**。   
-3. 打开并运行自动生成的 `Assets/Scenes/YesterdaysMeDemo.unity`，点击 Play。
-
-## 操作
-
-- `W / A / S / D`：四方向移动
-- `R`：开始录制；录制中再次按下停止并保存
-- `F`：从第 0 秒开始播放或重播已保存残影
-- `E`：切换视角
-
-录制最多 20 秒。再次按 `R` 会覆盖旧录制；再次按 `F` 会从头重播。
-残影使用时间戳位置插值回放，不重放键盘输入，结束后保持最后一帧。
-残影使用专用 Ghost 层，和 Default、Player 关闭碰撞，因此不会挡路、推动或碰到玩家；
-但它仍可进入压力板 Trigger 并保持门打开。回放结束后残影本体和 Blob Shadow 自动消失；
-再次按 F 会重新显示并从头回放。压力板与门间距足够大，必须依靠残影才能通过。
+原始素材、源代码中的作者信息及许可证声明保持原样；相关权利归原权利人所有。
