@@ -11,6 +11,7 @@ namespace YesterdaysMe.FinalMap
         protected virtual void OnDisable() { Active.Remove(this); }
         public abstract string Prompt { get; }
         public virtual bool CanInteract => isActiveAndEnabled;
+        public virtual Vector3 InteractionPoint => transform.position;
         public abstract void Interact(FinalPlayerRig player);
     }
 
@@ -134,16 +135,18 @@ namespace YesterdaysMe.FinalMap
         void Move()
         {
             if(controller==null || !controller.enabled) return;
-            if(support && controller.isGrounded)
+            // isGrounded describes the last Move call. Capture the result of the
+            // previous locomotion step before a support-only Move can replace it.
+            bool grounded=controller.isGrounded;
+            if(support && grounded)
             {
                 Vector3 now=support.TransformPoint(supportLocalPoint);
                 Vector3 carry=now-supportWorldPoint;
-                if(carry.magnitude<3) controller.Move(carry);
+                if(carry.sqrMagnitude>0.00000001f && carry.sqrMagnitude<9f) controller.Move(carry);
                 supportWorldPoint=now;
             }
             Vector2 input=Overview ? Vector2.zero : ExternalInput ? MovementInput : new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
             input=Vector2.ClampMagnitude(input,1);
-            bool grounded=controller.isGrounded;
             if(grounded && velocityY<0) velocityY=-2;
             bool jump=!Overview && (ExternalInput ? JumpInput : Input.GetKeyDown(KeyCode.Space));
             JumpInput=false;
@@ -172,13 +175,14 @@ namespace YesterdaysMe.FinalMap
             foreach(var candidate in FinalInteractable.Active)
             {
                 if(!candidate.CanInteract) continue;
-                Vector3 to=candidate.transform.position-ViewCamera.transform.position;
+                Vector3 to=candidate.InteractionPoint-ViewCamera.transform.position;
                 float distance=to.magnitude;
-                if(distance>3.6f) continue;
+                if(distance>12f) continue;
                 float dot=Vector3.Dot(ViewCamera.transform.forward,to.normalized);
-                if(dot<-.15f) continue;
-                // A close button may be below eye height. Prioritize aim, but keep it usable.
-                float score=distance+(1-dot)*1.5f;
+                if(dot<.90f) continue;
+                // Select the intended target by aim before checking occlusion. A blocked
+                // bridge lamp must not silently fall back to another nearby socket.
+                float score=(1-dot)*100f+distance*.001f;
                 if(score>=best) continue;
                 bool blocked=false;
                 foreach(var hit in Physics.RaycastAll(ViewCamera.transform.position,to.normalized,Mathf.Max(0,distance-.15f),~0,QueryTriggerInteraction.Ignore))
@@ -187,7 +191,7 @@ namespace YesterdaysMe.FinalMap
                     if(hit.collider.GetComponentInParent<FinalItem>() || hit.collider.GetComponentInParent<FinalSocket>()) continue;
                     blocked=true; break;
                 }
-                if(!blocked) {best=score; focused=candidate;}
+                best=score; focused=blocked || distance>3.6f ? null : candidate;
             }
         }
         public void SetOverview(bool enabled)
@@ -259,34 +263,7 @@ namespace YesterdaysMe.FinalMap
             }
             foreach(var surface in restore){surface.sharedMaterials=faded[surface];faded.Remove(surface);}
         }
-#if UNITY_EDITOR
-        public void SaveOverviewFrame(string path,int width=1280,int height=720,bool wide=false)
-        {
-            bool wasOverview=Overview;
-            float zoom=overviewZoom;
-            bool previousWide=wholeMap;
-            SetOverview(true);
-            wholeMap=wide;
-            FrameOverview((float)width/height);
-            UpdateMapCutaway();
-            var target=RenderTexture.GetTemporary(width,height,24);
-            var previous=RenderTexture.active;
-            var pixels=new Texture2D(width,height,TextureFormat.RGB24,false);
-            try
-            {
-                overviewCamera.targetTexture=target;overviewCamera.Render();RenderTexture.active=target;
-                pixels.ReadPixels(new Rect(0,0,width,height),0,0);pixels.Apply();
-                System.IO.File.WriteAllBytes(path,pixels.EncodeToPNG());
-            }
-            finally
-            {
-                overviewCamera.targetTexture=null;RenderTexture.active=previous;
-                RenderTexture.ReleaseTemporary(target);Destroy(pixels);
-                SetOverview(wasOverview);wholeMap=previousWide;overviewZoom=zoom;
-                if(wasOverview) UpdateOverview();
-            }
-        }
-#endif
+
         void RestoreHidden()
         {
             foreach (var pair in faded) if (pair.Key) pair.Key.sharedMaterials = pair.Value;
@@ -361,7 +338,7 @@ namespace YesterdaysMe.FinalMap
                     return "三层 · 带上时序灯回访下层，楼梯灯留在原位。";
                 if (!lower.FinalSupplyLit) return "一层回访 · 用暗道运送额外灯，让左岸两盏灯同时供光。";
                 if (!upper.MirrorCircuitLit || Feet.y < 22) return "二层回访 · 地面镜归位，用时序灯临时降台，过桥时取回灯。";
-                return "三层 · 把时序灯装入灯座，让残影在光束对齐时踩下停止踏板。";
+                return "三层 · 装入时序灯，穿过前两门到停止踏板，观察接光时机。";
             }
             if (Feet.y > 10.5f && Feet.z < -18) return "二层 · 两段残影分别守门、守桥。找齐两面镜子，点亮楼梯灯。";
             if (lower.EBottomLit) return "一层 · 左台升起时跨河。推开右台上的箱子，随右台上楼。";
@@ -377,3 +354,4 @@ namespace YesterdaysMe.FinalMap
         }
     }
 }
+

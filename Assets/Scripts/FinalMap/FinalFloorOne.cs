@@ -47,9 +47,12 @@ namespace YesterdaysMe.FinalMap
             Transform high = Require("Layer1/MirrorPlace (1)");
             // The supplied model put this socket 22m above its base. A 5.5m service lift places
             // the mirror within reach and gives enough height for the designed leap across the gap.
-            high.position = new Vector3(14.28895f, 11.05f, -4.25f);
-            liftReceiver.position = high.position + Vector3.up*.35f;
+            high.position = new Vector3(15.15f,10.47f,-4.25f);
+            // Put the reflective surface above the rider eye so the silver front is visible from the lift.
+            liftReceiver.position = new Vector3(15.15f,12.8f,-4.25f);
             high.rotation = Quaternion.Euler(0,180,0);
+            MakeSolid("High mirror support column",new Vector3(15.8f,7.48f,-4.25f),new Vector3(.16f,5.72f,.16f),root);
+            MakeSolid("High mirror cantilever bracket",new Vector3(15.45f,10.32f,-4.25f),new Vector3(.75f,.14f,.60f),root);
             MirrorSocket = Socket(high,"L1-M1",FinalItemKind.Mirror,"高处转向镜座","L1-mirror");
             LiftSocket = Socket(Require("Layer1/LighterPlace"),"L1-S1",FinalItemKind.Lamp,"左升降台供光","L1-primary");
             Transform bottomMount=Require("Layer1/LighterPlace 2");
@@ -65,7 +68,7 @@ namespace YesterdaysMe.FinalMap
             BridgeLamp.SetAvailable(false);
             ExtraLamp=CloneItem(PrimaryLamp.transform,new Vector3(-5.8f,5.05f,-12.2f),"L1-extra","暗道／最终供光灯");
             mirrorTarget=Marker("L1 high mirror receiver",new Vector3(14.28895f,11.4f,-17.75f));
-            AddIndicator(mirrorTarget);
+            AddIndicator(mirrorTarget,liftReceiver.position);
             EnsureDeck(LeftLift,new Vector3(2.6f,.28f,2.6f));
             EnsureDeck(RightLift,new Vector3(2.6f,.28f,2.6f));
             LeftMotion=LeftLift.gameObject.AddComponent<FinalFloorOneMotion>();
@@ -106,11 +109,15 @@ namespace YesterdaysMe.FinalMap
             if(!ready) return;
             Vector3 liftStart=LiftSocket.transform.position+Vector3.up*.6f;
             Vector3 liftEnd=liftReceiver.position;
+            FinalOpticalMounts.Lamp(LiftSocket,liftStart,liftEnd);
+            FinalOpticalMounts.Receiver(liftReceiver,liftEnd+(liftStart-liftEnd).normalized*.85f,liftStart);
             bool leftPower=Lit(LiftSocket,liftStart,liftEnd,liftReceiver);
+            FinalOpticalMounts.Feedback(liftReceiver,leftPower);
             liftBeam.SetPath(liftStart,liftEnd,leftPower,gold);
             leftPower=liftContact.Transmit(leftPower,gold);
             LeftMotion.WantRaised=leftPower;
             Vector3 reflectStart=liftEnd;
+            FinalOpticalMounts.Mirror(MirrorSocket,reflectStart,liftStart,mirrorTarget.position);
             bool mirrorLit=leftPower && MirrorSocket.Installed && FinalOptics.TraceBeam(reflectStart,mirrorTarget.position,MirrorSocket.transform,mirrorTarget);
             mirrorBeam.SetPath(reflectStart,mirrorTarget.position,mirrorLit,gold);
             mirrorLit=mirrorContact.Transmit(mirrorLit,gold);
@@ -118,7 +125,10 @@ namespace YesterdaysMe.FinalMap
             // Both endpoints intentionally share exactly Y/Z. Never insert a turning mirror in this E stroke.
             Vector3 bstart=new Vector3(BridgeSocket.transform.position.x,5.45f,-4.25f);
             Vector3 bend=new Vector3(bottomReceiver.position.x,5.45f,-4.25f);
+            FinalOpticalMounts.Lamp(BridgeSocket,bstart,bend);
+            FinalOpticalMounts.Receiver(bottomReceiver,bend,bstart);
             EBottomLit=Lit(BridgeSocket,bstart,bend,bottomReceiver);
+            FinalOpticalMounts.Feedback(bottomReceiver,EBottomLit);
             bottomBeam.SetPath(bstart,bend,EBottomLit,gold);
             // Burn happens before occupancy, so an illuminated replay cannot hold the bridge this frame.
             CrossingBridge.RequestedOpen=FinalPlayerEchoes.Occupies(ButtonBounds);
@@ -129,12 +139,18 @@ namespace YesterdaysMe.FinalMap
             LeftMotion.Step(dt);RightMotion.Step(dt);
             Vector3 darkStart=DarkSocket.transform.position+Vector3.up*.65f;
             Vector3 darkEnd=darkReceiver.position+Vector3.up*.25f;
+            FinalOpticalMounts.Lamp(DarkSocket,darkStart,darkEnd);
+            FinalOpticalMounts.Receiver(darkReceiver,darkEnd,darkStart);
             bool darkPower=Lit(DarkSocket,darkStart,darkEnd,darkReceiver);
+            FinalOpticalMounts.Feedback(darkReceiver,darkPower);
             darkBeam.SetPath(darkStart,darkEnd,darkPower,cyan);
             darkBridge.RequestedOpen=darkPower;darkBridge.Step(dt);
             Vector3 finalStart=FinalSocket.transform.position+Vector3.up*1.1f;
             Vector3 finalEnd=finalTarget ? finalTarget.position+Vector3.up*.25f : new Vector3(11.54f,23.74f,-61.49f);
+            FinalOpticalMounts.Lamp(FinalSocket,finalStart,finalEnd);
+            if(finalTarget)FinalOpticalMounts.Receiver(finalTarget,finalEnd,finalStart);
             FinalSupplyLit=finalTarget&&Lit(FinalSocket,finalStart,finalEnd,finalTarget);
+            if(finalTarget)FinalOpticalMounts.Feedback(finalTarget,FinalSupplyLit);
             finalBeam.SetPath(finalStart,finalEnd,FinalSupplyLit,gold);
             FinalSupplyLit=returnContact.Transmit(FinalSupplyLit,gold);
             if(FinalPlayerRig.Instance && FinalPlayerRig.Instance.Feet.y<9 && Time.time>nextHint && EBottomLit && RightMotion.AtTop && FinalPlayerRig.Instance.Feet.z<-9)
@@ -196,15 +212,12 @@ namespace YesterdaysMe.FinalMap
         {var socket=model.gameObject.AddComponent<FinalSocket>();socket.Configure(id,kind,title,itemId);return socket;}
         FinalBeam Beam(string title) {var go=new GameObject(title);go.transform.SetParent(transform,false);return go.AddComponent<FinalBeam>();}
         Transform Marker(string title,Vector3 pos) {var go=new GameObject(title);go.transform.SetParent(root,false);go.transform.position=pos;return go.transform;}
-        static void AddIndicator(Transform parent)
-        {var dot=GameObject.CreatePrimitive(PrimitiveType.Sphere);dot.name="Receiver lens";dot.transform.SetParent(parent,false);dot.transform.localScale=Vector3.one*.25f;Destroy(dot.GetComponent<Collider>());}
+        static void AddIndicator(Transform parent,Vector3 incoming)
+        {var dot=GameObject.CreatePrimitive(PrimitiveType.Cylinder);dot.name="Receiver lens";dot.transform.SetParent(parent,false);dot.transform.up=(incoming-parent.position).normalized;dot.transform.localScale=new Vector3(.25f,.025f,.25f);Destroy(dot.GetComponent<Collider>());var material=new Material(Shader.Find("Standard"));material.color=new Color(.3f,.38f,.35f);dot.GetComponent<Renderer>().sharedMaterial=material;}
         static void Label(Transform target,string text,float up)
-        {var go=new GameObject("Hint "+text);go.transform.SetParent(target,false);go.transform.localPosition=Vector3.up*up;var mesh=go.AddComponent<TextMesh>();mesh.text=text;mesh.fontSize=48;mesh.characterSize=.045f;mesh.anchor=TextAnchor.MiddleCenter;mesh.color=new Color(.82f,.88f,.9f);go.AddComponent<FinalFloorOneLabel>();}
+        {var go=new GameObject("Hint "+text);go.transform.SetParent(target,false);go.transform.localPosition=Vector3.up*up;var mesh=go.AddComponent<TextMesh>();mesh.text=text;mesh.fontSize=48;mesh.characterSize=.025f;mesh.anchor=TextAnchor.MiddleCenter;mesh.color=new Color(.82f,.88f,.9f);go.AddComponent<FinalWorldHint>().Configure(1,target,11f);}
         static Transform Find(string path) {var go=GameObject.Find(path);return go?go.transform:null;}
         static Transform Require(string path) {var t=Find(path);if(!t)throw new InvalidOperationException("Final map binding missing: "+path);return t;}
     }
-    public sealed class FinalFloorOneLabel : MonoBehaviour
-    {
-        void LateUpdate() {if(Camera.main)transform.rotation=Quaternion.LookRotation(transform.position-Camera.main.transform.position);else if(FinalPlayerRig.Instance&&FinalPlayerRig.Instance.ViewCamera)transform.rotation=Quaternion.LookRotation(transform.position-FinalPlayerRig.Instance.ViewCamera.transform.position);}
-    }
+    public sealed class FinalFloorOneLabel : MonoBehaviour {}
 }

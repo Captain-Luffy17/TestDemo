@@ -16,6 +16,16 @@ namespace YesterdaysMe.FinalMap
         Material ghost;
         readonly List<Renderer> hiddenLabels = new List<Renderer>();
         readonly Dictionary<Renderer,Material[]> originals = new Dictionary<Renderer,Material[]>();
+        // Only the eight live letter strokes remain in the ending. Renderer overrides
+        // are independent of SetPath/Lit, so per-frame optical updates cannot undo them.
+        sealed class EndingLine
+        {
+            public LineRenderer Line;
+            public MaterialPropertyBlock Original = new MaterialPropertyBlock();
+            public MaterialPropertyBlock Fading = new MaterialPropertyBlock();
+            public bool WasForcedOff;
+        }
+        readonly List<EndingLine> auxiliaryLines = new List<EndingLine>();
         bool shown, faded;
         float started;
         Vector3 center, readingDirection;
@@ -81,11 +91,32 @@ namespace YesterdaysMe.FinalMap
                     originals[r]=r.sharedMaterials;
                 }
             }
+            var letterLines = new HashSet<LineRenderer>();
+            letterLines.Add(bottom.GetComponent<LineRenderer>());
+            letterLines.Add(upper.TimingBeam.GetComponent<LineRenderer>());
+            foreach(var link in contacts) letterLines.Add(link.Beam.GetComponent<LineRenderer>());
+            foreach(var line in FindObjectsOfType<LineRenderer>())
+            {
+                if(letterLines.Contains(line)) continue;
+                var auxiliary = new EndingLine {Line=line, WasForcedOff=line.forceRenderingOff};
+                line.GetPropertyBlock(auxiliary.Original);
+                line.GetPropertyBlock(auxiliary.Fading);
+                auxiliaryLines.Add(auxiliary);
+            }
             UpdateEnding();
         }
         void UpdateEnding()
         {
             float t=Time.unscaledTime-started;
+            // Fade together with the existing camera/scenery transition, not at victory detection.
+            float auxiliaryAlpha=1f-Mathf.SmoothStep(0,1,Mathf.Clamp01((t-.6f)/1.4f));
+            foreach(var auxiliary in auxiliaryLines)
+            {
+                if(!auxiliary.Line) continue;
+                auxiliary.Fading.SetColor("_Color",new Color(1,1,1,auxiliaryAlpha));
+                auxiliary.Line.SetPropertyBlock(auxiliary.Fading);
+                auxiliary.Line.forceRenderingOff=auxiliary.WasForcedOff || auxiliaryAlpha<=0;
+            }
             float blend=Mathf.SmoothStep(0,1,Mathf.Clamp01((t-.6f)/6.4f));
             var target=Vector3.Lerp(new Vector3(2,16,-30),center,blend);
             var direction=Vector3.Slerp(new Vector3(-.70f,1.28f,.72f).normalized,readingDirection,blend);
@@ -104,18 +135,15 @@ namespace YesterdaysMe.FinalMap
                 }
             }
         }
-#if UNITY_EDITOR
-        public void SaveFrame(string path)
-        {
-            if(!ending||!Visible)throw new System.InvalidOperationException("Ending camera not ready");
-            var target=RenderTexture.GetTemporary(1280,720,24);var previous=RenderTexture.active;
-            var pixels=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
-            try{ending.targetTexture=target;ending.Render();RenderTexture.active=target;pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);pixels.Apply();System.IO.File.WriteAllBytes(path,pixels.EncodeToPNG());}
-            finally{ending.targetTexture=null;RenderTexture.active=previous;RenderTexture.ReleaseTemporary(target);Destroy(pixels);}
-        }
-#endif
+
         void OnDestroy()
         {
+            foreach(var auxiliary in auxiliaryLines)
+            {
+                if(!auxiliary.Line) continue;
+                auxiliary.Line.SetPropertyBlock(auxiliary.Original);
+                auxiliary.Line.forceRenderingOff=auxiliary.WasForcedOff;
+            }
             foreach(var pair in originals)if(pair.Key)pair.Key.sharedMaterials=pair.Value;
             foreach(var label in hiddenLabels)if(label)label.enabled=true;
             if(ending)Destroy(ending.gameObject);

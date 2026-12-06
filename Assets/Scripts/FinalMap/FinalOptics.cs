@@ -16,13 +16,23 @@ namespace YesterdaysMe.FinalMap
         Renderer[] renderers;
         Collider[] colliders;
         Vector3 originalScale;
+        readonly List<Material> opticalMaterials=new List<Material>();
+        void OnDestroy(){foreach(var material in opticalMaterials)if(material)Destroy(material);}
         public override bool CanInteract => base.CanInteract && Available && !InInventory && Socket==null;
         public override string Prompt => "拿起 "+DisplayName;
         public void Configure(string id,FinalItemKind kind,string displayName)
         {
             Id=id; Kind=kind; DisplayName=displayName;
             renderers=GetComponentsInChildren<Renderer>(true); colliders=GetComponentsInChildren<Collider>(true);
-            originalScale=transform.localScale; RefreshVisible();
+            originalScale=transform.localScale;
+            foreach(var renderer in renderers){
+                if(!renderer.name.StartsWith("P03_001")&&!renderer.name.StartsWith("P01_004"))continue;
+                var surface=new Material(renderer.sharedMaterial);opticalMaterials.Add(surface);renderer.sharedMaterial=surface;
+                surface.EnableKeyword("_EMISSION");surface.SetTexture("_EmissionMap",null);
+                surface.SetColor("_EmissionColor",kind==FinalItemKind.Mirror?new Color(.12f,.17f,.18f):new Color(.4f,.32f,.13f));
+                if(kind==FinalItemKind.Mirror){surface.color=new Color(.65f,.78f,.8f);surface.SetFloat("_Metallic",.65f);surface.SetFloat("_Glossiness",.95f);}
+            }
+            RefreshVisible();
         }
         public void SetAvailable(bool value) {Available=value; RefreshVisible();}
         public override void Interact(FinalPlayerRig player) {Take();}
@@ -55,6 +65,52 @@ namespace YesterdaysMe.FinalMap
         public event Action Changed;
         Transform oldParent;
         Vector3 oldScale;
+        Vector3 opticalPoint, opticalNormal;
+        bool hasOpticalPose;
+        Transform supportPost, emptyMount;
+        Material mountMaterial;
+        public Vector3 OpticalPoint => opticalPoint;
+        public override Vector3 InteractionPoint => hasOpticalPose ? opticalPoint : transform.position;
+        public Vector3 OpticalNormal => opticalNormal;
+        public void SetOpticalPose(Vector3 point,Vector3 normal)
+        {
+            opticalPoint=point;opticalNormal=normal;hasOpticalPose=true;
+            if(Installed) ApplyOpticalPose();
+            UpdateMountVisual();
+        }
+        void ApplyOpticalPose()
+        {
+            var item=Installed;
+            // Keep a world-space pose without inheriting the nonuniform socket scale.
+            item.transform.rotation=Quaternion.LookRotation(opticalNormal,Mathf.Abs(Vector3.Dot(opticalNormal,Vector3.up))>.98f?Vector3.forward:Vector3.up);
+            var local=item.Kind==FinalItemKind.Lamp?FinalOpticalMounts.LampMouth:FinalOpticalMounts.MirrorFace;
+            item.transform.position=opticalPoint-item.transform.TransformVector(local);
+            FinalOpticalMounts.Contact(item.transform,"Optical contact",local);
+        }
+        void UpdateMountVisual()
+        {
+            if(!supportPost){
+                var post=GameObject.CreatePrimitive(PrimitiveType.Cylinder);post.name="Optical mounting adapter";
+                post.GetComponent<Collider>().enabled=false;Destroy(post.GetComponent<Collider>());supportPost=post.transform;supportPost.SetParent(transform,true);
+                mountMaterial=new Material(Shader.Find("Standard"));mountMaterial.color=new Color(.24f,.26f,.25f);post.GetComponent<Renderer>().sharedMaterial=mountMaterial;
+                var marker=GameObject.CreatePrimitive(PrimitiveType.Cylinder);marker.name="Empty optical mount";
+                marker.GetComponent<Collider>().enabled=false;Destroy(marker.GetComponent<Collider>());emptyMount=marker.transform;emptyMount.SetParent(transform,true);marker.GetComponent<Renderer>().sharedMaterial=mountMaterial;
+            }
+            Vector3 a=transform.position+Vector3.up*.16f;
+            Vector3 b=Installed?(Installed.Kind==FinalItemKind.Mirror?Installed.transform.TransformPoint(new Vector3(-.03597f,-.24f,.02143f)):Installed.transform.position-Vector3.up*.1f):opticalPoint-Vector3.up*.05f;
+            // Solve the cylinder endpoints in its parent's space: a tilted child under
+            // a nonuniform socket scale otherwise misses the mirror stem through shear.
+            Vector3 localA=transform.InverseTransformPoint(a),localB=transform.InverseTransformPoint(b);
+            supportPost.localPosition=(localA+localB)*.5f;
+            supportPost.localRotation=Quaternion.FromToRotation(Vector3.up,localB-localA);
+            supportPost.localScale=Vector3.one;var scale=supportPost.lossyScale;
+            supportPost.localScale=new Vector3(.055f/Mathf.Abs(scale.x),Vector3.Distance(localA,localB)*.5f,.055f/Mathf.Abs(scale.z));
+            emptyMount.position=opticalPoint;emptyMount.up=opticalNormal;emptyMount.localScale=Vector3.one;scale=emptyMount.lossyScale;
+            emptyMount.localScale=new Vector3(.12f/Mathf.Abs(scale.x),.018f/Mathf.Abs(scale.y),.12f/Mathf.Abs(scale.z));
+            emptyMount.gameObject.SetActive(!Installed);
+        }
+        void OnDestroy(){if(mountMaterial)Destroy(mountMaterial);}
+
         public override string Prompt => Installed ? "取下 "+Installed.DisplayName+" · "+DisplayName : "安装 "+(AcceptedKind==FinalItemKind.Lamp?"手电筒":"镜子")+" · "+DisplayName;
         public void Configure(string id,FinalItemKind kind,string displayName,string requiredId=null)
         {Id=id;AcceptedKind=kind;DisplayName=displayName;RequiredItemId=requiredId;}
@@ -77,12 +133,15 @@ namespace YesterdaysMe.FinalMap
             player.Inventory.Remove(item);player.SelectedItemIndex=Mathf.Clamp(player.SelectedItemIndex,0,Mathf.Max(0,player.Inventory.Count-1));
             Installed=item;item.InInventory=false;item.Socket=this;
             // Preserve original world scale: mounts in the map may have strongly nonuniform scale.
-            item.transform.SetParent(transform,true);item.transform.position=transform.position+Vector3.up*.2f;item.transform.rotation=transform.rotation;
+            item.transform.SetParent(null,true);
+            if(hasOpticalPose) ApplyOpticalPose();
+            else {item.transform.position=transform.position+Vector3.up*.2f;item.transform.rotation=transform.rotation;}
             item.RefreshVisible(); Changed?.Invoke();player.Notify("已安装 "+item.DisplayName+" → "+DisplayName);return true;
         }
         public FinalItem Remove()
         {
             if(!Installed || !FinalPlayerRig.Instance) return null;
+            
             var item=Installed; Installed=null;item.Socket=null;item.transform.SetParent(oldParent,true);item.transform.localScale=oldScale;
             item.InInventory=true;
             var player=FinalPlayerRig.Instance;
