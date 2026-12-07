@@ -152,11 +152,13 @@ namespace YesterdaysMe.FinalMap
 
     public static class FinalOptics
     {
+        private static readonly int PuzzleCollisionMask = ~LayerMask.GetMask("Reservoir Exterior");
+
         public static bool TraceBeam(Vector3 start,Vector3 target,Transform ignoreRoot=null,Transform targetRoot=null,float endpointTolerance=.35f)
         {
             Vector3 delta=target-start;float distance=delta.magnitude;
             if(distance<.02f) return true;
-            foreach(var hit in Physics.RaycastAll(start,delta/distance,Mathf.Max(0,distance-endpointTolerance),~0,QueryTriggerInteraction.Ignore))
+            foreach(var hit in Physics.RaycastAll(start,delta/distance,Mathf.Max(0,distance-endpointTolerance),PuzzleCollisionMask,QueryTriggerInteraction.Ignore))
             {
                 var t=hit.transform;
                 if(ignoreRoot&&(t==ignoreRoot||t.IsChildOf(ignoreRoot))) continue;

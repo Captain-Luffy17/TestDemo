@@ -22,7 +22,7 @@ namespace YesterdaysMe.FinalMap
         public Transform Root => transform;
         public Vector3 Feet => transform.position;
         public Camera ViewCamera { get; private set; }
-        public Vector3 Checkpoint { get; private set; }
+        public Collider GroundSurface { get; private set; }
         public bool Overview { get; private set; }
         public string Objective = "Explore the numbered devices. Follow the light.";
         public float MoveSpeed = 6.5f;
@@ -67,7 +67,6 @@ namespace YesterdaysMe.FinalMap
         {
             worldBounds = mapBounds;
             transform.position = feet;
-            Checkpoint = feet;
             controller = GetComponent<CharacterController>();
             if (!controller) controller = gameObject.AddComponent<CharacterController>();
             controller.height=1.8f; controller.radius=.32f; controller.center=Vector3.up*.9f;
@@ -91,12 +90,11 @@ namespace YesterdaysMe.FinalMap
             Cursor.lockState=CursorLockMode.Locked; Cursor.visible=false;
             yaw=transform.eulerAngles.y; initialized=true;
         }
-        public void SetCheckpoint(Vector3 feet) { Checkpoint=feet; }
         public void Warp(Vector3 feet)
         {
             bool active=controller && controller.enabled;
             if (controller) controller.enabled=false;
-            transform.position=feet; velocityY=0; support=null;
+            transform.position=feet; velocityY=0; support=null; GroundSurface=null;
             if (controller) controller.enabled=active;
         }
         public void Notify(string text) { notice=text; noticeUntil=Time.unscaledTime+5; }
@@ -130,7 +128,6 @@ namespace YesterdaysMe.FinalMap
                 if(Input.GetKeyDown(KeyCode.M)) { wholeMap=!wholeMap; overviewZoom=1; }
                 UpdateOverview();
             }
-            if(Feet.y < worldBounds.min.y-15) { Warp(Checkpoint); Notify("失足后回到安全位置；携带道具保留。"); }
         }
         void Move()
         {
@@ -154,7 +151,9 @@ namespace YesterdaysMe.FinalMap
             velocityY=Mathf.Max(-32,velocityY-22*Time.deltaTime);
             Vector3 planar=(transform.right*input.x+transform.forward*input.y)*MoveSpeed;
             controller.Move((planar+Vector3.up*velocityY)*Time.deltaTime);
-            if(Physics.Raycast(Feet+Vector3.up*.2f,Vector3.down,out RaycastHit hit,.5f,~0,QueryTriggerInteraction.Ignore) && hit.normal.y>.5f)
+            bool foundGround=Physics.Raycast(Feet+Vector3.up*.2f,Vector3.down,out RaycastHit hit,.5f,~0,QueryTriggerInteraction.Ignore);
+            GroundSurface=controller.isGrounded && foundGround ? hit.collider : null;
+            if(foundGround && hit.normal.y>.5f)
             {
                 support=hit.transform; supportLocalPoint=support.InverseTransformPoint(Feet); supportWorldPoint=Feet;
             }

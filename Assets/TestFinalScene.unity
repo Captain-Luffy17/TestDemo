@@ -3890,6 +3890,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c11e04da973e4147b2f0f5fd34a65529, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+--- !u!1001 &794521380201
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 794521380001, guid: a7effa6089884d469a345eef054dad76, type: 3}
+      propertyPath: m_Name
+      value: Riverside Reservoir - Dusk Exterior
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a7effa6089884d469a345eef054dad76, type: 3}
+--- !u!4 &794521380202 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 794521380002, guid: a7effa6089884d469a345eef054dad76, type: 3}
+  m_PrefabInstance: {fileID: 794521380201}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -3901,3 +3923,4 @@ SceneRoots:
   - {fileID: 1012431616}
   - {fileID: 1611811604}
   - {fileID: 1203476475}
+  - {fileID: 794521380202}

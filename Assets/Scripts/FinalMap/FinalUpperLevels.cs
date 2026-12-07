@@ -152,7 +152,6 @@ namespace YesterdaysMe.FinalMap
             if (!ThirdVisited && player.Feet.y > 22.6f && player.Feet.z < -52)
             {
                 ThirdVisited = true;
-                player.SetCheckpoint(new Vector3(-7, 23.5f, -57));
                 player.Notify("两道门还缺下层光路。带走第三层时序灯回访；楼梯灯请留在原座。返回二层时保留地面镜，临时降台后过桥取回灯。");
             }
             ReceiverStopped = Pressed(FinalButton);
