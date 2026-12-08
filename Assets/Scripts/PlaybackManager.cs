@@ -30,11 +30,14 @@ namespace YesterdaysMe
 
     public class PlaybackManager : MonoBehaviour
     {
+        private const float MaximumRecordingDuration = 20f;
+        private const int MaximumGhostSlots = 9;
+
         public static PlaybackManager Instance { get; private set; }
 
         [Header("Recording")]
-        [SerializeField] private float maxRecordingDuration = 20f;
-        [SerializeField] private int ghostSlotCount = 2;
+        [SerializeField, Range(0.1f, MaximumRecordingDuration)] private float maxRecordingDuration = MaximumRecordingDuration;
+        [SerializeField, Range(0, MaximumGhostSlots)] private int ghostSlotCount = MaximumGhostSlots;
         [SerializeField] private int playerLayer = 8;
         [SerializeField] private int ghostLayer = 9;
         [SerializeField] private int mechanismLayer = 10;
@@ -44,16 +47,36 @@ namespace YesterdaysMe
         [SerializeField] private GhostPlayback[] ghostSlots;
         [SerializeField] private Text statusText;
 
-        private readonly List<RecordedFrame> frames = new List<RecordedFrame>();
-        private float elapsed;
+        private readonly List<List<RecordedFrame>> tracks = new List<List<RecordedFrame>>();
+        private readonly List<RecordedFrame> recordingFrames = new List<RecordedFrame>();
+        private float recordingElapsed;
         private PlaybackState state;
+        private int activeSlot;
+        private string hint = string.Empty;
+        private MovingPlatform ridingPlatform;
+        private float ridingPlatformY;
+        private bool ridingMotion;
+        private float ridingMotionUntil;
 
-        public float Elapsed => elapsed;
+        public float Elapsed => recordingElapsed;
         public float MaxRecordingDuration => maxRecordingDuration;
         public PlaybackState State => state;
-        public bool HasRecording => frames.Count > 0;
-        public bool IsPlaying => state == PlaybackState.Playing;
+        public bool HasRecording
+        {
+            get
+            {
+                for (int i = 0; i < Mathf.Min(ghostSlotCount, tracks.Count); i++)
+                {
+                    if (tracks[i].Count > 0)
+                        return true;
+                }
+
+                return false;
+            }
+        }
+        public bool IsPlaying => AnyGhostPlaying();
         public int GhostSlotCount => ghostSlotCount;
+        public int ActiveSlot => activeSlot;
 
         private void Awake()
         {
@@ -64,6 +87,7 @@ namespace YesterdaysMe
             }
 
             Instance = this;
+            maxRecordingDuration = Mathf.Clamp(maxRecordingDuration, 0.1f, MaximumRecordingDuration);
             Physics.IgnoreLayerCollision(ghostLayer, 0, true);
             Physics.IgnoreLayerCollision(ghostLayer, playerLayer, true);
             Physics.IgnoreLayerCollision(ghostLayer, ghostLayer, true);
@@ -77,12 +101,29 @@ namespace YesterdaysMe
             if (ghostSlots == null || ghostSlots.Length == 0)
                 ghostSlots = FindObjectsOfType<GhostPlayback>();
 
+            EnsureGhostSlots();
+            EnsureTrackCapacity(ghostSlotCount);
+            activeSlot = ghostSlotCount > 0 ? Mathf.Clamp(activeSlot, 0, ghostSlotCount - 1) : 0;
             SetState(PlaybackState.Idle);
             UpdateUi();
         }
 
         private void Update()
         {
+            SampleRidingPlatform();
+
+            if (state == PlaybackState.Recording && ridingMotion)
+            {
+                StopRecording();
+                hint = "升降平台正在移动，录制已停止";
+                UpdateUi();
+            }
+            else if (state != PlaybackState.Recording && hint.Length > 0 && !ridingMotion)
+            {
+                hint = string.Empty;
+                UpdateUi();
+            }
+
             if (Input.GetKeyDown(KeyCode.R))
             {
                 if (state == PlaybackState.Recording)
@@ -91,34 +132,53 @@ namespace YesterdaysMe
                     StartRecording();
             }
 
-            if (Input.GetKeyDown(KeyCode.F))
-                StartPlayback();
+            if (Input.GetKeyDown(KeyCode.F) && state != PlaybackState.Recording)
+            {
+                if (IsActiveSlotPlaying())
+                    StopActiveSlotPlayback();
+                else
+                    StartPlayback();
+            }
+
+            if (state != PlaybackState.Recording)
+            {
+                if (TrySelectNumberedSlot())
+                    UpdateUi();
+            }
 
             if (state == PlaybackState.Recording)
             {
-                elapsed = Mathf.Min(maxRecordingDuration, elapsed + Time.deltaTime);
-                if (elapsed >= maxRecordingDuration)
+                recordingElapsed = Mathf.Min(maxRecordingDuration, recordingElapsed + Time.deltaTime);
+                if (recordingElapsed >= maxRecordingDuration)
                     StopRecording();
                 UpdateUi();
             }
-            else if (state == PlaybackState.Playing)
+            else if (state == PlaybackState.Playing && !AnyGhostPlaying())
             {
-                elapsed += Time.deltaTime;
+                SetState(PlaybackState.Saved);
                 UpdateUi();
             }
-        }
-
-        private void LateUpdate()
-        {
-            if (state == PlaybackState.Recording)
-                RecordCurrentFrame();
         }
 
         public void StartRecording()
         {
-            frames.Clear();
-            elapsed = 0f;
-            StopGhosts();
+            if (ridingMotion)
+            {
+                hint = "升降平台正在移动，无法录制残影";
+                UpdateUi();
+                return;
+            }
+
+            hint = string.Empty;
+            EnsureTrackCapacity(ghostSlotCount);
+            if (player == null || ghostSlots == null || activeSlot >= ghostSlotCount ||
+                activeSlot >= ghostSlots.Length || ghostSlots[activeSlot] == null)
+                return;
+
+            recordingFrames.Clear();
+            tracks[activeSlot].Clear();
+            recordingElapsed = 0f;
+            ghostSlots[activeSlot].StopPlayback();
             SetState(PlaybackState.Recording);
             RecordCurrentFrame();
             UpdateUi();
@@ -126,78 +186,206 @@ namespace YesterdaysMe
 
         public void StopRecording()
         {
-            RecordCurrentFrame();
-            elapsed = 0f;
-            SetState(HasRecording ? PlaybackState.Saved : PlaybackState.Idle);
-            StopGhosts();
+            if (state != PlaybackState.Recording)
+                return;
+
+            RecordCurrentFrame(true);
+            tracks[activeSlot].Clear();
+            tracks[activeSlot].AddRange(recordingFrames);
+            recordingElapsed = 0f;
+            SetState(AnyGhostPlaying()
+                ? PlaybackState.Playing
+                : HasRecording ? PlaybackState.Saved : PlaybackState.Idle);
             UpdateUi();
         }
 
         public void StartPlayback()
         {
-            if (!HasRecording)
+            if (state == PlaybackState.Recording || ghostSlots == null ||
+                activeSlot >= ghostSlotCount || activeSlot >= ghostSlots.Length ||
+                ghostSlots[activeSlot] == null)
                 return;
 
-            elapsed = 0f;
+            EnsureTrackCapacity(ghostSlotCount);
+
+            if (tracks[activeSlot].Count == 0)
+                return;
+
+            ghostSlots[activeSlot].BeginPlayback(tracks[activeSlot]);
             SetState(PlaybackState.Playing);
-            foreach (GhostPlayback ghost in ghostSlots)
-            {
-                if (ghost != null)
-                    ghost.BeginPlayback(frames);
-            }
             UpdateUi();
-        }
-
-        public bool TryGetFrame(float time, out RecordedFrame frame)
-        {
-            frame = default;
-            if (frames.Count == 0)
-                return false;
-            if (time <= frames[0].time)
-            {
-                frame = frames[0];
-                return true;
-            }
-            if (time >= frames[frames.Count - 1].time)
-            {
-                frame = frames[frames.Count - 1];
-                return true;
-            }
-
-            for (int i = 1; i < frames.Count; i++)
-            {
-                RecordedFrame next = frames[i];
-                if (next.time < time)
-                    continue;
-
-                RecordedFrame previous = frames[i - 1];
-                float t = Mathf.InverseLerp(previous.time, next.time, time);
-                frame = new RecordedFrame
-                {
-                    time = time,
-                    position = Vector3.Lerp(previous.position, next.position, t),
-                    rotation = Quaternion.Slerp(previous.rotation, next.rotation, t)
-                };
-                return true;
-            }
-            return false;
         }
 
         public void RecordCurrentFrame()
         {
-            if (player == null)
-                return;
-            if (frames.Count == 0 || elapsed - frames[frames.Count - 1].time >= 0.01f)
-                frames.Add(new RecordedFrame(elapsed, player.transform));
+            RecordCurrentFrame(false);
         }
 
-        private void StopGhosts()
+        private void RecordCurrentFrame(bool force)
         {
-            foreach (GhostPlayback ghost in ghostSlots)
+            if (state != PlaybackState.Recording || player == null)
+                return;
+
+            if (recordingFrames.Count == 0 ||
+                recordingElapsed - recordingFrames[recordingFrames.Count - 1].time >= 0.01f ||
+                (force && recordingElapsed > recordingFrames[recordingFrames.Count - 1].time))
             {
-                if (ghost != null)
-                    ghost.StopPlayback();
+                recordingFrames.Add(new RecordedFrame(recordingElapsed, player.transform));
             }
+        }
+
+        // A ghost replays fixed positions, so recording on a lifting platform would store unreachable frames.
+        private void SampleRidingPlatform()
+        {
+            ridingMotion = false;
+            if (player == null)
+            {
+                ridingPlatform = null;
+                return;
+            }
+
+            Vector3 origin = player.transform.position + Vector3.up * 0.1f;
+            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 2.5f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                ridingPlatform = null;
+                return;
+            }
+
+            MovingPlatform platform = hit.collider.GetComponentInParent<MovingPlatform>();
+            if (platform == null)
+            {
+                ridingPlatform = null;
+                return;
+            }
+
+            float platformY = platform.transform.position.y;
+            if (platform == ridingPlatform && Mathf.Abs(platformY - ridingPlatformY) > 0.0005f)
+                ridingMotionUntil = Time.time + 0.15f;
+
+            // The window keeps the state stable across frames without a physics step.
+            ridingMotion = Time.time < ridingMotionUntil;
+            ridingPlatform = platform;
+            ridingPlatformY = platformY;
+        }
+
+        private void StopActiveSlotPlayback()
+        {
+            if (!IsActiveSlotPlaying())
+                return;
+
+            ghostSlots[activeSlot].StopPlayback();
+            SetState(AnyGhostPlaying()
+                ? PlaybackState.Playing
+                : HasRecording ? PlaybackState.Saved : PlaybackState.Idle);
+            UpdateUi();
+        }
+
+        private string DescribePlayingSlots()
+        {
+            string slots = string.Empty;
+            for (int i = 0; i < Mathf.Min(ghostSlotCount, ghostSlots.Length); i++)
+            {
+                if (ghostSlots[i] == null || !ghostSlots[i].IsPlaybackActive)
+                    continue;
+                if (slots.Length > 0)
+                    slots += "、";
+                slots += (i + 1).ToString();
+            }
+
+            return slots.Length > 0 ? slots : "无";
+        }
+
+        private bool AnyGhostPlaying()
+        {
+            if (ghostSlots == null)
+                return false;
+
+            for (int i = 0; i < Mathf.Min(ghostSlotCount, ghostSlots.Length); i++)
+            {
+                if (ghostSlots[i] != null && ghostSlots[i].IsPlaybackActive)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private bool IsActiveSlotPlaying()
+        {
+            return ghostSlots != null &&
+                activeSlot < ghostSlotCount &&
+                activeSlot < ghostSlots.Length &&
+                ghostSlots[activeSlot] != null &&
+                ghostSlots[activeSlot].IsPlaybackActive;
+        }
+
+        private void EnsureTrackCapacity(int count)
+        {
+            while (tracks.Count < count)
+                tracks.Add(new List<RecordedFrame>());
+        }
+
+        private void EnsureGhostSlots()
+        {
+            int requestedCount = Mathf.Clamp(ghostSlotCount, 0, MaximumGhostSlots);
+            if (ghostSlots == null || ghostSlots.Length == 0)
+            {
+                ghostSlotCount = 0;
+                return;
+            }
+
+            GhostPlayback template = null;
+            foreach (GhostPlayback slot in ghostSlots)
+            {
+                if (slot != null)
+                {
+                    template = slot;
+                    break;
+                }
+            }
+
+            if (template == null)
+            {
+                ghostSlotCount = 0;
+                return;
+            }
+
+            if (ghostSlots.Length < requestedCount)
+            {
+                GhostPlayback[] expandedSlots = new GhostPlayback[requestedCount];
+                Array.Copy(ghostSlots, expandedSlots, ghostSlots.Length);
+                ghostSlots = expandedSlots;
+            }
+
+            for (int i = 0; i < requestedCount; i++)
+            {
+                if (ghostSlots[i] == null)
+                {
+                    ghostSlots[i] = Instantiate(
+                        template,
+                        template.transform.position,
+                        template.transform.rotation,
+                        template.transform.parent);
+                }
+            }
+
+            ghostSlotCount = requestedCount;
+        }
+
+        private bool TrySelectNumberedSlot()
+        {
+            for (int i = 0; i < MaximumGhostSlots; i++)
+            {
+                KeyCode numberKey = (KeyCode)((int)KeyCode.Alpha1 + i);
+                KeyCode keypadKey = (KeyCode)((int)KeyCode.Keypad1 + i);
+                if ((Input.GetKeyDown(numberKey) || Input.GetKeyDown(keypadKey)) && i < ghostSlotCount)
+                {
+                    activeSlot = i;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void SetState(PlaybackState value)
@@ -212,26 +400,42 @@ namespace YesterdaysMe
             if (statusText == null)
                 return;
 
+            if (ghostSlotCount == 0 || activeSlot >= tracks.Count)
+            {
+                statusText.text = "没有可用的录制槽";
+                return;
+            }
+
             string status;
             switch (state)
             {
                 case PlaybackState.Recording:
-                    status = string.Format("录制中 {0:0.0} 秒", elapsed);
+                    status = string.Format("录制槽 {0}：录制中 {1:0.0} 秒", activeSlot + 1, recordingElapsed);
                     break;
                 case PlaybackState.Saved:
-                    status = "已保存";
+                    status = string.Format("录制槽 {0}：{1}", activeSlot + 1,
+                        tracks[activeSlot].Count > 0 ? "已保存" : "未录制");
                     break;
                 case PlaybackState.Playing:
-                    status = string.Format("回放中 {0:0.0} 秒", elapsed);
+                    status = string.Format("录制槽 {0}：{1}\n残影回放中：槽 {2}", activeSlot + 1,
+                        IsActiveSlotPlaying() ? "回放中" : tracks[activeSlot].Count > 0 ? "已保存" : "未录制",
+                        DescribePlayingSlots());
                     break;
                 default:
-                    status = "未录制";
+                    status = string.Format("录制槽 {0}：{1}", activeSlot + 1,
+                        tracks[activeSlot].Count > 0 ? "已保存" : "未录制");
                     break;
             }
 
             statusText.text = string.Format(
-                "{0}\n残影：{1}\nWASD 移动  Space 跳跃\nR 录制/停止  F 播放/重播",
-                status, HasRecording ? "已保存" : "无");
+                "{0}\nWASD 移动  Space 跳跃  E 交互  Q 丢下道具\n1-9 选择录制槽  R 录制/停止（最多20秒）  F 播放/停止当前槽残影（多槽可同时播放）",
+                hint.Length > 0 ? hint + "\n" + status : status);
+        }
+
+        private void OnValidate()
+        {
+            maxRecordingDuration = Mathf.Clamp(maxRecordingDuration, 0.1f, MaximumRecordingDuration);
+            ghostSlotCount = Mathf.Clamp(ghostSlotCount, 0, MaximumGhostSlots);
         }
     }
 }

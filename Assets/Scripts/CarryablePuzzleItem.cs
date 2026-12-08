@@ -1,0 +1,167 @@
+using UnityEngine;
+
+namespace YesterdaysMe
+{
+    [RequireComponent(typeof(Collider))]
+    public class CarryablePuzzleItem : MonoBehaviour, IGameplayInteractable
+    {
+        [SerializeField] private PuzzleItemKind itemKind;
+        [SerializeField] private Vector3 handRotation;
+
+        private Collider[] colliders;
+        private Rigidbody body;
+        private PuzzlePlace currentPlace;
+        private PlayerInteractor carrier;
+        private LightBeamEmitter beamEmitter;
+        private bool isCarried;
+        private Vector3 ownWorldScale = Vector3.one;
+
+        public PuzzleItemKind ItemKind => itemKind;
+        public PuzzlePlace CurrentPlace => currentPlace;
+        public bool IsCarried => isCarried;
+
+        private void Awake()
+        {
+            colliders = GetComponentsInChildren<Collider>(true);
+            body = GetComponent<Rigidbody>();
+            beamEmitter = GetComponent<LightBeamEmitter>();
+            ownWorldScale = transform.lossyScale;
+        }
+
+        public string GetInteractionPrompt(PlayerInteractor player)
+        {
+            if (isCarried || !IsAvailable)
+                return string.Empty;
+            string itemName = itemKind == PuzzleItemKind.Flashlight
+                ? "手电筒"
+                : itemKind == PuzzleItemKind.Mirror ? "镜子" : "接收器";
+            return "E：拿起" + itemName;
+        }
+
+        public void Interact(PlayerInteractor player)
+        {
+            if (!isCarried && currentPlace == null && IsAvailable)
+                player.TryHold(this);
+        }
+
+        public bool IsAvailable
+        {
+            get
+            {
+                PowerVisibilityTarget visibility = GetComponent<PowerVisibilityTarget>();
+                return visibility == null || visibility.IsVisible;
+            }
+        }
+
+        public void PickUp(PlayerInteractor player, Transform hand, Vector3 carryOffset)
+        {
+            if (currentPlace != null)
+            {
+                currentPlace.Release(this);
+                currentPlace = null;
+            }
+
+            carrier = player;
+            isCarried = true;
+            transform.SetParent(hand, false);
+            transform.localPosition = carryOffset;
+            transform.localRotation = Quaternion.Euler(handRotation);
+            ApplyOwnScale();
+            SetColliders(false, false);
+            if (body != null)
+            {
+                body.velocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+            }
+        }
+
+        public bool PlaceAt(PuzzlePlace place)
+        {
+            if (place == null || !isCarried || carrier == null)
+                return false;
+
+            carrier.ReleaseHeldItem(this);
+            carrier = null;
+            isCarried = false;
+            currentPlace = place;
+            transform.SetParent(place.ItemAnchor, true);
+            transform.position = place.ItemAnchor.position;
+            transform.rotation = place.ItemAnchor.rotation;
+            ApplyOwnScale();
+            if (itemKind == PuzzleItemKind.Flashlight)
+            {
+                // Sliding-stand mounts fire straight ahead so stopping them at the right spot matters.
+                bool fixedDirection = place.GetComponentInParent<MovingPuzzlePlace>() != null;
+                if (beamEmitter == null)
+                    Debug.LogWarning("Placed flashlight has no LightBeamEmitter.", this);
+                else if (place.FlashlightTarget == null && !fixedDirection)
+                    Debug.LogWarning("PuzzlePlace has no flashlight target assigned.", place);
+                else if (!fixedDirection)
+                    beamEmitter.AimAt(place.FlashlightTarget);
+            }
+            SetColliders(true, true);
+            if (body != null)
+                body.isKinematic = true;
+            return true;
+        }
+
+        public void RemoveFromPlace(PlayerInteractor player, Transform hand, Vector3 carryOffset)
+        {
+            if (currentPlace == null || !player.TryHold(this))
+                return;
+
+            transform.SetParent(hand, false);
+            transform.localPosition = carryOffset;
+            transform.localRotation = Quaternion.Euler(handRotation);
+            ApplyOwnScale();
+        }
+
+        // Some install sockets carry a non-uniform scale; keep the item looking the same after re-parenting.
+        private void ApplyOwnScale()
+        {
+            Vector3 parentScale = transform.parent != null ? transform.parent.lossyScale : Vector3.one;
+            transform.localScale = new Vector3(
+                SafeDivide(ownWorldScale.x, parentScale.x),
+                SafeDivide(ownWorldScale.y, parentScale.y),
+                SafeDivide(ownWorldScale.z, parentScale.z));
+        }
+
+        private static float SafeDivide(float value, float divisor)
+        {
+            return Mathf.Abs(divisor) < 0.0001f ? value : value / divisor;
+        }
+
+        public void Drop(Vector3 position, Quaternion rotation)
+        {
+            if (currentPlace != null)
+            {
+                currentPlace.Release(this);
+                currentPlace = null;
+            }
+
+            if (carrier != null)
+                carrier.ReleaseHeldItem(this);
+
+            carrier = null;
+            isCarried = false;
+            transform.SetParent(null, true);
+            transform.SetPositionAndRotation(position, rotation);
+            ApplyOwnScale();
+            SetColliders(true, false);
+            if (body != null)
+                body.isKinematic = false;
+        }
+
+        private void SetColliders(bool enabled, bool trigger)
+        {
+            foreach (Collider itemCollider in colliders)
+            {
+                if (itemCollider == null)
+                    continue;
+                itemCollider.enabled = enabled;
+                itemCollider.isTrigger = trigger;
+            }
+        }
+    }
+}

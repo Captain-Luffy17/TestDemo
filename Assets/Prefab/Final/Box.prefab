@@ -2675,6 +2675,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 828493000351791100}
+  - component: {fileID: 289990559161364758}
+  - component: {fileID: 2702999084439736244}
   m_Layer: 0
   m_Name: Box
   m_TagString: Untagged
@@ -2740,6 +2742,40 @@ Transform:
   - {fileID: 1028668671045448255}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &289990559161364758
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7018619830948451146}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.0200001, y: 1.02, z: 1.0199999}
+  m_Center: {x: 0, y: 0, z: 0.000000029802322}
+--- !u!114 &2702999084439736244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7018619830948451146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb3d18a150851e841ac0c742cca98176, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  platform: {fileID: 0}
 --- !u!1 &7383083144722829315
 GameObject:
   m_ObjectHideFlags: 0

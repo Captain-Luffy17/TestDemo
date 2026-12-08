@@ -9,6 +9,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2463718364195983237}
+  - component: {fileID: 2123681753550841797}
+  - component: {fileID: 325350963517026986}
+  - component: {fileID: 7262646634307065777}
   m_Layer: 0
   m_Name: Mirror
   m_TagString: Untagged
@@ -45,6 +48,54 @@ Transform:
   - {fileID: 5920500446424285731}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &2123681753550841797
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271814933269654697}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.45, y: 0.49999997, z: 0.12000002}
+  m_Center: {x: 0, y: -0.000000014901161, z: 0.000000011175871}
+--- !u!114 &325350963517026986
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271814933269654697}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e1a135288a63414a8540f3e32a22b62, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  itemKind: 1
+  handRotation: {x: 0, y: 0, z: 0}
+--- !u!114 &7262646634307065777
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 271814933269654697}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d4cf213f200cc14abe03effe8aac689, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  localSurfaceNormal: {x: 0, y: 0, z: 1}
 --- !u!1 &810707322367579123
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,0 +1,9 @@
+{
+	"mcpServers": {
+		"unity": {
+      		"type": "stdio",
+      		"command": "npx",
+      		"args": ["-y", "anklebreaker-unity-mcp@latest"]
+    }
+	}
+}

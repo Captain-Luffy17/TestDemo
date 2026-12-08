@@ -1648,6 +1648,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 115621613139551608}
+  - component: {fileID: 4825976115161433305}
+  - component: {fileID: 5868000373867902750}
   m_Layer: 0
   m_Name: UpPlate
   m_TagString: Untagged
@@ -1714,6 +1716,44 @@ Transform:
   - {fileID: 4292104019414518009}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &4825976115161433305
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4810516366942518851}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.02, y: 0.32000002, z: 1.0199999}
+  m_Center: {x: 0, y: -0.017999962, z: 0}
+--- !u!114 &5868000373867902750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4810516366942518851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8eb6ce8f9e7cdf04382cf13ed9a1a957, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  raisedOffset: {x: 0, y: 50, z: 0}
+  moveSpeed: 10
+  startsRaised: 0
+  reverseLightSignal: 0
+  carriedObjects: []
 --- !u!1 &5173630341600500158
 GameObject:
   m_ObjectHideFlags: 0
