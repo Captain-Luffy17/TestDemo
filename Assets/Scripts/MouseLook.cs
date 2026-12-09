@@ -41,7 +41,7 @@ public class MouseLook : MonoBehaviour
         if (characterBody)
             targetCharacterDirection = characterBody.transform.localRotation.eulerAngles;
         
-        if (lockCursor)
+        if (lockCursor && !YesterdaysMe.MistInterface.Blocked)
             LockCursor();
 
     }
@@ -55,12 +55,13 @@ public class MouseLook : MonoBehaviour
 
     private void OnEnable()
     {
-        if (lockCursor)
+        if (lockCursor && !YesterdaysMe.MistInterface.Blocked)
             LockCursor();
     }
 
     void Update()
     {
+        if (YesterdaysMe.MistInterface.Blocked) return;
         // Allow the script to clamp based on a desired target value.
         var targetOrientation = Quaternion.Euler(targetDirection);
         var targetCharacterOrientation = Quaternion.Euler(targetCharacterDirection);

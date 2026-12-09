@@ -16,6 +16,7 @@ namespace YesterdaysMe
         private PlayerController viewController;
 
         public CarryablePuzzleItem HeldItem => heldItem;
+        public string InteractionHint => aimedInteractable?.GetInteractionPrompt(this) ?? string.Empty;
         public Camera ViewCamera => viewCamera;
 
         private void Awake()
@@ -27,6 +28,7 @@ namespace YesterdaysMe
 
         private void Update()
         {
+            if (MistInterface.Blocked) return;
             // Watching through the observation camera must not move or interact with the player body.
             if (viewController != null && !viewController.IsFirstPersonActive)
             {
@@ -113,6 +115,7 @@ namespace YesterdaysMe
 
         private void OnGUI()
         {
+            if (MistInterface.Current) return;
             if (viewCamera == null)
                 return;
 

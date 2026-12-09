@@ -15,6 +15,7 @@ namespace YesterdaysMe
         private Rigidbody body;
         private float playbackElapsed;
 
+        public float Elapsed => playbackElapsed;
         public bool IsPlaybackActive => playbackFrames != null && isActiveAndEnabled;
 
         private void Awake()

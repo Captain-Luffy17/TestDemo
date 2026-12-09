@@ -10,6 +10,8 @@ namespace YesterdaysMe
         [SerializeField] private LightReceiver flashlightTarget;
         [SerializeField] private bool allowRemoval = true;
 
+        [SerializeField] private string removePrompt = "E：取下道具";
+        [SerializeField] private string placePrompt = "E：放置道具";
         private CarryablePuzzleItem placedItem;
 
         public Transform ItemAnchor => itemAnchor != null ? itemAnchor : transform;
@@ -30,10 +32,10 @@ namespace YesterdaysMe
         public string GetInteractionPrompt(PlayerInteractor player)
         {
             if (placedItem != null)
-                return allowRemoval && player.HeldItem == null ? "E：取下道具" : string.Empty;
+                return allowRemoval && player.HeldItem == null ? removePrompt : string.Empty;
             if (player.HeldItem == null)
                 return string.Empty;
-            return player.HeldItem.ItemKind == acceptedItem ? "E：放置道具" : string.Empty;
+            return player.HeldItem.ItemKind == acceptedItem ? placePrompt : string.Empty;
         }
 
         public void Interact(PlayerInteractor player)
@@ -60,3 +62,4 @@ namespace YesterdaysMe
         }
     }
 }
+

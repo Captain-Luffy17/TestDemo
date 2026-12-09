@@ -8,6 +8,11 @@ namespace YesterdaysMe
         [SerializeField] private PuzzleItemKind itemKind;
         [SerializeField] private Vector3 handRotation;
 
+        [Header("交互提示")]
+        [SerializeField] private string pickupPrefix = "E：拿起";
+        [SerializeField] private string flashlightLabel = "手电筒";
+        [SerializeField] private string mirrorLabel = "镜子";
+        [SerializeField] private string receiverLabel = "接收器";
         private Collider[] colliders;
         private Rigidbody body;
         private PuzzlePlace currentPlace;
@@ -33,9 +38,9 @@ namespace YesterdaysMe
             if (isCarried || !IsAvailable)
                 return string.Empty;
             string itemName = itemKind == PuzzleItemKind.Flashlight
-                ? "手电筒"
-                : itemKind == PuzzleItemKind.Mirror ? "镜子" : "接收器";
-            return "E：拿起" + itemName;
+                ? flashlightLabel
+                : itemKind == PuzzleItemKind.Mirror ? mirrorLabel : receiverLabel;
+            return pickupPrefix + itemName;
         }
 
         public void Interact(PlayerInteractor player)
@@ -165,3 +170,4 @@ namespace YesterdaysMe
         }
     }
 }
+

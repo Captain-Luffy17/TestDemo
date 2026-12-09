@@ -57,6 +57,7 @@ namespace YesterdaysMe
 
         private void Update()
         {
+            if (MistInterface.Blocked) return;
             if (Input.GetKeyDown(viewToggleKey))
                 SetView(!firstPersonActive);
             if (!inputEnabled)
