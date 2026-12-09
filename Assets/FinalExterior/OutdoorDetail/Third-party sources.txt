@@ -1,0 +1,23 @@
+Reservoir exterior asset sources
+
+Poly Haven assets are offered under CC0 1.0
+https://polyhaven.com/license
+
+Surface images
+Asphalt 02 — https://polyhaven.com/a/asphalt_02
+Dirty Concrete — https://polyhaven.com/a/dirty_concrete
+Concrete Wall 008 — https://polyhaven.com/a/concrete_wall_008
+Rusty Metal 04 — https://polyhaven.com/a/rusty_metal_04
+
+Models and their texture maps
+Utility Box 01 — https://polyhaven.com/a/utility_box_01
+Modular Industrial Pipes 01 — https://polyhaven.com/a/modular_industrial_pipes_01
+Concrete Road Barrier 02 — https://polyhaven.com/a/concrete_road_barrier_02
+Boulder 01 — https://polyhaven.com/a/boulder_01
+Grass Medium 02 — https://polyhaven.com/a/grass_medium_02
+
+Service railing uses SM_Railing_4m from JaronKBragg7337 ModKit v1.2, also under CC0 1.0
+https://github.com/JaronKBragg7337/asset-pack-ue-threejs-blender-unity/releases/tag/v1.2
+https://github.com/JaronKBragg7337/asset-pack-ue-threejs-blender-unity/blob/main/LICENSE
+
+The models are local FBX copies with adjusted pivots and selected levels of detail. The pipe run uses three reoriented parts from the modular kit. The grass color image uses the dry variation and the original opacity mask.

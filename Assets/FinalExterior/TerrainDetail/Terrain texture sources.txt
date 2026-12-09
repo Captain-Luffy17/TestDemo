@@ -1,0 +1,18 @@
+Reservoir terrain texture sources
+
+All four surfaces are from Poly Haven under CC0 1.0.
+https://polyhaven.com/license
+
+Dry Mud Field 001
+https://polyhaven.com/a/dry_mud_field_001
+
+Mud Cracked Dry 03
+https://polyhaven.com/a/mud_cracked_dry_03
+
+Rocks Ground 02
+https://polyhaven.com/a/rocks_ground_02
+
+Cliff Side
+https://polyhaven.com/a/cliff_side
+
+The Unity terrain shader blends these maps using the ridge, drainage, road verge and shoreline weights stored in the Blender terrain mesh.
