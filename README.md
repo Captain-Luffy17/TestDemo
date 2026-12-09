@@ -1,8 +1,15 @@
 # YesterdaysMe 录制回放 Demo
 
-## 生成与运行
+## 运行 Tian 三层终关
 
-1. 打开 Unity 2022.3.62f1c1 工程。
+1. 在 Unity Hub 中从磁盘添加克隆下来的项目文件夹（包含 `Assets` 和 `ProjectSettings`），用 Unity `2022.3.62f3` 打开。
+2. 在 Project 窗口双击 [Assets/TestFinalScene.unity](Assets/TestFinalScene.unity)，然后点击 Play。
+
+Unity MCP 是可选的编辑器工具。需要它时，可在 Package Manager 里通过 **Add package from git URL** 安装 `https://github.com/AnkleBreaker-Studio/unity-mcp-plugin.git#v2.41.5`。
+
+## 生成与运行录制回放 Demo
+
+1. 打开这个 Unity 工程。
 2. 在菜单栏点击 **YesterdaysMe > Build Demo Scene**。   
 3. 打开并运行自动生成的 `Assets/Scenes/YesterdaysMeDemo.unity`，点击 Play。
 
@@ -23,4 +30,4 @@
 
 [引导关与三层终关：Unity 场景、Blender 源文件、实景预览和逐物件清单](ArtSource/TianMaps/README.md)
 
-组员合入后的终关请打开 [Assets/TestFinalScene.unity](Assets/TestFinalScene.unity)。[双面门、门框和楼梯的 Blender 源文件与 Unity 预览](ArtSource/TianMaps/GateAndStairs/README.md)
+[双面门、门框和楼梯的 Blender 源文件与 Unity 预览](ArtSource/TianMaps/GateAndStairs/README.md)

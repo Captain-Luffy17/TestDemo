@@ -1,5 +1,10 @@
 Shader "YesterdaysMe/Reservoir Surface"
 {
+    Properties
+    {
+        _WallConcrete ("Building concrete", 2D) = "gray" {}
+        [Normal] _WallNormal ("Building concrete normal", 2D) = "bump" {}
+    }
     SubShader
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry" }
@@ -12,6 +17,7 @@ Shader "YesterdaysMe/Reservoir Surface"
             #pragma fragment Fragment
             #include "UnityCG.cginc"
             #include "ReservoirAtmosphere.cginc"
+            #include "Assets/InteriorWeathering/ReservoirWallWeathering.cginc"
 
             struct VertexInput
             {
@@ -65,6 +71,26 @@ Shader "YesterdaysMe/Reservoir Surface"
                 }
                 if (kind < 1.5)
                     return WaterColor(p, viewDirection);
+
+                // Age only the loading facade and the exposed doorway. Keep distant structures
+                // on the original, simpler surface treatment.
+                if (kind < 4.5)
+                {
+                    float loading = step(13.68,p.x) * step(p.x,14.98) * step(-18.55,p.z) * step(p.z,6.58)
+                                  * smoothstep(2.1,4.5,p.y) * step(p.y,7.40);
+                    float doorway = step(16.40,p.x) * step(p.x,18.02) * smoothstep(-64.0,-62.28,p.z)
+                                  * (1.0-smoothstep(-58.86,-56.9,p.z))
+                                  * smoothstep(21.1,22.8,p.y) * (1.0-smoothstep(25.72,26.30,p.y));
+                    float age = max(loading, doorway);
+                    if (kind > 2.5 && age > .001)
+                    {
+                        float4 profile = doorway > loading ? float4(23.30,.36,.69,.87) : float4(5.40,.61,.97,.92);
+                        float3 relief;
+                        float3 oldWall = ReservoirWallMaterial(p,normal,profile,relief);
+                        float light = saturate(dot(normalize(normal+relief),normalize(float3(.58,.48,.66))));
+                        return lerp(base * (.85 + litFace*.18),oldWall * (.79 + .21*light),age);
+                    }
+                }
 
                 if (kind < 2.5)
                 {
