@@ -8,6 +8,11 @@ namespace YesterdaysMe
         [SerializeField] private PuzzleItemKind itemKind;
         [SerializeField] private Vector3 handRotation;
 
+        [Header("交互提示")]
+        [SerializeField] private string pickupPrefix = "E：拿起";
+        [SerializeField] private string flashlightLabel = "手电筒";
+        [SerializeField] private string mirrorLabel = "镜子";
+        [SerializeField] private string receiverLabel = "接收器";
         private Collider[] colliders;
         private Rigidbody body;
         private PuzzlePlace currentPlace;
@@ -16,6 +21,10 @@ namespace YesterdaysMe
         private bool isCarried;
         private Vector3 ownWorldScale = Vector3.one;
 
+        [SerializeField, Min(0), Tooltip("0 使用类型默认重量（kg）")] float weightOverride;
+        [SerializeField, Range(0, 1)] float durability = 1;
+        public float Weight => weightOverride > 0 ? weightOverride : itemKind == PuzzleItemKind.Flashlight ? .6f : itemKind == PuzzleItemKind.Mirror ? 1.2f : .9f;
+        public float Durability => durability;
         public PuzzleItemKind ItemKind => itemKind;
         public PuzzlePlace CurrentPlace => currentPlace;
         public bool IsCarried => isCarried;
@@ -33,15 +42,15 @@ namespace YesterdaysMe
             if (isCarried || !IsAvailable)
                 return string.Empty;
             string itemName = itemKind == PuzzleItemKind.Flashlight
-                ? "手电筒"
-                : itemKind == PuzzleItemKind.Mirror ? "镜子" : "接收器";
-            return "E：拿起" + itemName;
+                ? flashlightLabel
+                : itemKind == PuzzleItemKind.Mirror ? mirrorLabel : receiverLabel;
+            return pickupPrefix + itemName;
         }
 
         public void Interact(PlayerInteractor player)
         {
-            if (!isCarried && currentPlace == null && IsAvailable)
-                player.TryHold(this);
+            if (!isCarried && currentPlace == null && IsAvailable && player.TryHold(this))
+                DialogueDirector.Current?.Trigger("onPickup");
         }
 
         public bool IsAvailable
@@ -70,8 +79,11 @@ namespace YesterdaysMe
             SetColliders(false, false);
             if (body != null)
             {
-                body.velocity = Vector3.zero;
-                body.angularVelocity = Vector3.zero;
+                if (!body.isKinematic)
+                {
+                    body.velocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                }
                 body.isKinematic = true;
             }
         }
@@ -81,6 +93,8 @@ namespace YesterdaysMe
             if (place == null || !isCarried || carrier == null)
                 return false;
 
+            if (carrier.inventory.hands.left != this && carrier.inventory.hands.right != this) return false;
+            carrier.inventory.installed.Add(this);
             carrier.ReleaseHeldItem(this);
             carrier = null;
             isCarried = false;
@@ -104,17 +118,6 @@ namespace YesterdaysMe
             if (body != null)
                 body.isKinematic = true;
             return true;
-        }
-
-        public void RemoveFromPlace(PlayerInteractor player, Transform hand, Vector3 carryOffset)
-        {
-            if (currentPlace == null || !player.TryHold(this))
-                return;
-
-            transform.SetParent(hand, false);
-            transform.localPosition = carryOffset;
-            transform.localRotation = Quaternion.Euler(handRotation);
-            ApplyOwnScale();
         }
 
         // Some install sockets carry a non-uniform scale; keep the item looking the same after re-parenting.
@@ -165,3 +168,4 @@ namespace YesterdaysMe
         }
     }
 }
+

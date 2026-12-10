@@ -52,6 +52,8 @@ namespace YesterdaysMe
         private float recordingElapsed;
         private PlaybackState state;
         private int activeSlot;
+        [SerializeField] private string interruptedHint = "升降平台正在移动，录制已停止";
+        [SerializeField] private string unavailableHint = "升降平台正在移动，无法录制残影";
         private string hint = string.Empty;
         private MovingPlatform ridingPlatform;
         private float ridingPlatformY;
@@ -77,6 +79,13 @@ namespace YesterdaysMe
         public bool IsPlaying => AnyGhostPlaying();
         public int GhostSlotCount => ghostSlotCount;
         public int ActiveSlot => activeSlot;
+        public string Hint => hint;
+        public float SlotDuration(int i) => i >= 0 && i < tracks.Count && tracks[i].Count > 0 ? tracks[i][tracks[i].Count - 1].time : 0f;
+        public bool SlotHasRecording(int i) => i >= 0 && i < ghostSlotCount && i < tracks.Count && tracks[i].Count > 0;
+        public bool SlotPlaying(int i) => ghostSlots != null && i >= 0 && i < ghostSlotCount && i < ghostSlots.Length && ghostSlots[i] && ghostSlots[i].IsPlaybackActive;
+        public float SlotFinishedAt(int i) => ghostSlots != null && i >= 0 && i < ghostSlotCount && i < ghostSlots.Length && ghostSlots[i]
+            ? ghostSlots[i].LastFinishedAt : float.NegativeInfinity;
+        public float SlotRemaining(int i) => SlotPlaying(i) ? Mathf.Max(0f, SlotDuration(i) - ghostSlots[i].Elapsed) : 0f;
 
         private void Awake()
         {
@@ -110,12 +119,13 @@ namespace YesterdaysMe
 
         private void Update()
         {
+            if (MistInterface.Blocked) return;
             SampleRidingPlatform();
 
             if (state == PlaybackState.Recording && ridingMotion)
             {
                 StopRecording();
-                hint = "升降平台正在移动，录制已停止";
+                hint = interruptedHint;
                 UpdateUi();
             }
             else if (state != PlaybackState.Recording && hint.Length > 0 && !ridingMotion)
@@ -164,7 +174,7 @@ namespace YesterdaysMe
         {
             if (ridingMotion)
             {
-                hint = "升降平台正在移动，无法录制残影";
+                hint = unavailableHint;
                 UpdateUi();
                 return;
             }
@@ -439,3 +449,4 @@ namespace YesterdaysMe
         }
     }
 }
+

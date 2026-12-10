@@ -11,11 +11,15 @@ namespace YesterdaysMe
         [SerializeField] private Vector3 carryOffset = new Vector3(0.35f, -0.25f, 0.75f);
         [SerializeField] private float aimRadius = 0.2f;
 
-        private CarryablePuzzleItem heldItem;
+        [SerializeField] private KeyCode switchHandKey = KeyCode.X;
+        public readonly PlayerInventory inventory = new PlayerInventory();
+        public bool RightActive { get; private set; }
+        private float fullUntil;
         private IGameplayInteractable aimedInteractable;
         private PlayerController viewController;
 
-        public CarryablePuzzleItem HeldItem => heldItem;
+        public CarryablePuzzleItem HeldItem => inventory.hands.Get(RightActive);
+        public string InteractionHint => Time.unscaledTime < fullUntil ? "FULL" : aimedInteractable?.GetInteractionPrompt(this) ?? string.Empty;
         public Camera ViewCamera => viewCamera;
 
         private void Awake()
@@ -27,6 +31,7 @@ namespace YesterdaysMe
 
         private void Update()
         {
+            if (MistInterface.Blocked) return;
             // Watching through the observation camera must not move or interact with the player body.
             if (viewController != null && !viewController.IsFirstPersonActive)
             {
@@ -34,41 +39,99 @@ namespace YesterdaysMe
                 return;
             }
 
+            if (Input.GetKeyDown(switchHandKey)) RightActive = !RightActive;
             aimedInteractable = FindAimedInteractable();
 
             if (Input.GetKeyDown(interactKey))
             {
                 if (aimedInteractable != null)
+                {
+                    var source = aimedInteractable as Component;
                     aimedInteractable.Interact(this);
+                    if (source) source.GetComponentInParent<DialogueInteraction>()?.Notify();
+                }
             }
 
-            if (Input.GetKeyDown(dropKey) && heldItem != null)
+            if (Input.GetKeyDown(dropKey) && HeldItem != null)
                 DropHeldItem();
         }
 
         public bool TryHold(CarryablePuzzleItem item)
         {
-            if (item == null || heldItem != null)
-                return false;
+            if (!item || item.IsCarried || !viewCamera) return false;
+            var hands = inventory.hands;
+            if (!hands.left || !hands.right)
+            {
+                bool right = hands.left != null;
+                EquipInHand(item, right);
+            }
+            else
+            {
+                int slot = inventory.FirstFree();
+                if (slot < 0) return Full();
+                Stow(item, slot);
+            }
+            inventory.installed.Remove(item);
+            return true;
+        }
 
-            heldItem = item;
-            item.PickUp(this, viewCamera.transform, carryOffset);
+        bool Full()
+        {
+            fullUntil = Time.unscaledTime + 1.4f;
+            return false;
+        }
+
+        void EquipInHand(CarryablePuzzleItem item, bool right)
+        {
+            inventory.hands.Set(right, item);
+            RightActive = right;
+            Vector3 offset = carryOffset;
+            offset.x = Mathf.Abs(offset.x) * (right ? 1 : -1);
+            item.PickUp(this, viewCamera.transform, offset);
+            item.gameObject.SetActive(true);
+        }
+
+        void Stow(CarryablePuzzleItem item, int slot)
+        {
+            inventory.slots[slot] = item;
+            item.PickUp(this, transform, Vector3.zero);
+            item.gameObject.SetActive(false);
+        }
+
+        public bool EquipSlot(int slot, bool right)
+        {
+            if (slot < 0 || slot >= inventory.slots.Length || !inventory.slots[slot]) return false;
+            var incoming = inventory.slots[slot];
+            var outgoing = inventory.hands.Get(right);
+            inventory.slots[slot] = null;
+            if (outgoing) Stow(outgoing, slot);
+            EquipInHand(incoming, right);
+            return true;
+        }
+
+        public bool Unequip(bool right)
+        {
+            var item = inventory.hands.Get(right);
+            if (!item) return false;
+            int slot = inventory.FirstFree();
+            if (slot < 0) return Full();
+            ReleaseHeldItem(item);
+            Stow(item, slot);
             return true;
         }
 
         public void ReleaseHeldItem(CarryablePuzzleItem item)
         {
-            if (heldItem == item)
-                heldItem = null;
+            if (!item) return;
+            if (inventory.hands.left == item) inventory.hands.left = null;
+            if (inventory.hands.right == item) inventory.hands.right = null;
+            if (!HeldItem && inventory.hands.Get(!RightActive)) RightActive = !RightActive;
         }
 
         public void DropHeldItem()
         {
-            if (heldItem == null || viewCamera == null)
-                return;
-
-            CarryablePuzzleItem item = heldItem;
-            heldItem = null;
+            var item = HeldItem;
+            if (!item || !viewCamera) return;
             item.Drop(viewCamera.transform.position + viewCamera.transform.forward * 1.25f,
                 Quaternion.LookRotation(viewCamera.transform.forward, Vector3.up));
         }
@@ -99,9 +162,11 @@ namespace YesterdaysMe
 
                     // Holding an item makes the socket that accepts it win over anything else
                     // the cast brushed past, so the first press always places.
-                    if (heldItem != null && interactable is PuzzlePlace place && place.Accepts(heldItem))
+                    if (interactable is PuzzlePlace place && (place.PlacedItem || place.FindEquippedItem(this)))
                         return interactable;
 
+                    if (interactable is CarryablePuzzleItem mounted && mounted.CurrentPlace)
+                        return mounted.CurrentPlace;
                     if (fallback == null)
                         fallback = interactable;
                     break;
@@ -113,6 +178,7 @@ namespace YesterdaysMe
 
         private void OnGUI()
         {
+            if (MistInterface.Current) return;
             if (viewCamera == null)
                 return;
 

@@ -15,6 +15,11 @@ namespace YesterdaysMe
         private readonly List<Vector3> beamPoints = new List<Vector3>();
         private CarryablePuzzleItem puzzleItem;
         private bool usingDefaultBeamOrigin;
+        private BeamOptics optics;
+        private Collider lampHousing;
+        private Collider visualEndTarget;
+        private Vector3 visualEndNormal;
+        private bool erasedThisFrame;
 
         public void AimAt(LightReceiver target)
         {
@@ -37,6 +42,7 @@ namespace YesterdaysMe
         private void Awake()
         {
             puzzleItem = GetComponent<CarryablePuzzleItem>();
+            lampHousing = GetComponent<Collider>();
             if (beamOrigin == null)
             {
                 beamOrigin = transform;
@@ -44,12 +50,16 @@ namespace YesterdaysMe
             }
             if (beamRenderer == null)
                 beamRenderer = GetComponent<LineRenderer>();
+            if (beamRenderer) beamRenderer.enabled = false;
         }
 
         private void Update()
         {
             currentReceivers.Clear();
             beamPoints.Clear();
+            visualEndTarget = null;
+            visualEndNormal = Vector3.zero;
+            erasedThisFrame = false;
 
             if (puzzleItem != null && (puzzleItem.IsCarried || puzzleItem.CurrentPlace == null))
             {
@@ -109,13 +119,16 @@ namespace YesterdaysMe
                     GhostPlayback ghost = hit.collider.GetComponentInParent<GhostPlayback>();
                     if (ghost != null && ghost.IsPlaybackActive)
                     {
-                        ghost.EraseByLight();
+                        ghost.EraseByLight(hit.point);
+                        erasedThisFrame = true;
                         continue;
                     }
 
                     MirrorSurface mirror = hit.collider.GetComponentInParent<MirrorSurface>();
                     if (mirror != null)
                     {
+                        visualEndTarget = hit.collider;
+                        visualEndNormal = hit.normal;
                         if (!mirror.IsInstalled)
                         {
                             beamPoints.Add(hit.point);
@@ -142,6 +155,8 @@ namespace YesterdaysMe
                             continue;
                     }
 
+                    visualEndTarget = hit.collider;
+                    visualEndNormal = hit.normal;
                     beamPoints.Add(hit.point);
                     remaining = 0f;
                     continued = true;
@@ -150,6 +165,8 @@ namespace YesterdaysMe
 
                 if (!continued)
                 {
+                    visualEndTarget = null;
+                    visualEndNormal = Vector3.zero;
                     beamPoints.Add(origin + direction * remaining);
                     break;
                 }
@@ -164,7 +181,11 @@ namespace YesterdaysMe
             foreach (LightReceiver receiver in currentReceivers)
             {
                 if (receiver != null && !litReceivers.Contains(receiver))
+                {
                     receiver.SetSource(this, true);
+                    if (puzzleItem && puzzleItem.CurrentPlace && puzzleItem.ItemKind == PuzzleItemKind.Flashlight)
+                        DialogueDirector.Current?.Trigger("onReceiverLit");
+                }
             }
 
             litReceivers.Clear();
@@ -217,19 +238,26 @@ namespace YesterdaysMe
 
         private void UpdateBeamRenderer()
         {
-            if (beamRenderer == null)
-                return;
-
-            beamRenderer.positionCount = beamPoints.Count;
-            if (beamPoints.Count > 0)
-                beamRenderer.SetPositions(beamPoints.ToArray());
-            SetBeamVisible(beamPoints.Count > 1);
+            if (beamRenderer) beamRenderer.enabled = false;
+            if (beamPoints.Count < 2) { SetBeamVisible(false); return; }
+            if (!optics) optics = BeamOptics.Create(this);
+            // Some legacy lamps launch the physics ray half a metre above the mesh.
+            // Draw from the lens to the actual first contact. Physics keeps its original launch point.
+            Vector3 lens = beamPoints[0];
+            if (usingDefaultBeamOrigin && puzzleItem && lampHousing && lampHousing.enabled)
+            {
+                Bounds housing = lampHousing.bounds;
+                Vector3 aim = transform.forward;
+                float reach = Vector3.Dot(new Vector3(Mathf.Abs(aim.x), Mathf.Abs(aim.y), Mathf.Abs(aim.z)), housing.extents);
+                lens = housing.center + aim * Mathf.Min(reach, .22f);
+            }
+            optics.Show(beamPoints, lens, visualEndTarget, visualEndNormal, erasedThisFrame);
         }
 
         private void SetBeamVisible(bool visible)
         {
-            if (beamRenderer != null)
-                beamRenderer.enabled = visible;
+            if (beamRenderer) beamRenderer.enabled = false;
+            if (!visible && optics) optics.Extinguish();
         }
 
         private void OnDisable()

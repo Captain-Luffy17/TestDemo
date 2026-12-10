@@ -1,33 +1,23 @@
-# YesterdaysMe 录制回放 Demo
+# YesterdaysMe · 昨日的我
 
-## 运行 Tian 三层终关
+Unity 源工程，使用 **Unity 2022.3.62f3 (96770f904ca7)**。
 
-1. 在 Unity Hub 中从磁盘添加克隆下来的项目文件夹（包含 `Assets` 和 `ProjectSettings`），用 Unity `2022.3.62f3` 打开。
-2. 在 Project 窗口双击 [Assets/TestFinalScene.unity](Assets/TestFinalScene.unity)，然后点击 Play。
+本地合并版沿用 Yiyan 的正式三层关卡，接入 Jry 的可行走水库、三层外壳和支柱碰撞。探索外景可从一楼坡道出入。三楼靠终点的侧开口装有固定观景玻璃，从室内完成解谜即可触发结局。
 
-Unity MCP 是可选的编辑器工具。需要它时，可在 Package Manager 里通过 **Add package from git URL** 安装 `https://github.com/AnkleBreaker-Studio/unity-mcp-plugin.git#v2.41.5`。
+## 打开与运行
 
-## 生成与运行录制回放 Demo
+1. 在 Unity Hub 中选择“添加项目”，选中本工程根目录。
+2. 使用上述 Unity 版本打开，等待首次资源导入及包解析完成。首次打开需访问 Unity 包注册服务或具备相应标准包缓存。
+3. 在 Project 面板打开 **Assets/TestFinalScene.unity**。
+4. 点击 Play，在 Game 视图操作。建议使用正常16:9比例。
+5. 点击 Game 画面锁定鼠标；按 Esc 释放鼠标。结束或重新开始游戏时退出 Play，再点击 Play。
 
-1. 打开这个 Unity 工程。
-2. 在菜单栏点击 **YesterdaysMe > Build Demo Scene**。   
-3. 打开并运行自动生成的 `Assets/Scenes/YesterdaysMeDemo.unity`，点击 Play。
+WASD 移动，鼠标观察，Space 跳跃，E 拾取/安装/取回，Q 切换携带物。1、2选残影槽，R开始/结束录制，F播放当前槽，G同时播放两槽。Tab切换俯视，俯视中M切换区域/全图，滚轮缩放；Esc只释放指针，不暂停世界时间。
 
-## 操作
+具体操作见 [游戏操作说明](docs/游戏操作说明.md)，关卡设计见 [关卡设计说明](docs/关卡设计说明.md)。
 
-- `W / A / S / D`：四方向移动
-- `R`：开始录制；录制中再次按下停止并保存
-- `F`：从第 0 秒开始播放或重播已保存残影
-- `E`：切换视角
+> 仓库说明：上游 `Yiyan` 分支已用这份完整交付版替换早先的两关灰盒。旧版说明留存在 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)，仅作历史参考，入口以 `Assets/TestFinalScene.unity` 为准。
 
-录制最多 20 秒。再次按 `R` 会覆盖旧录制；再次按 `F` 会从头重播。
-残影使用时间戳位置插值回放，不重放键盘输入，结束后保持最后一帧。
-残影使用专用 Ghost 层，和 Default、Player 关闭碰撞，因此不会挡路、推动或碰到玩家；
-但它仍可进入压力板 Trigger 并保持门打开。回放结束后残影本体和 Blob Shadow 自动消失；
-再次按 F 会重新显示并从头回放。压力板与门间距足够大，必须依靠残影才能通过。
+正式游戏由场景内Bootstrap正常初始化，无需运行任何生成场景或自动演示菜单。其他原有场景及美术源素材一并保留；正式入口为TestFinalScene。本工程需要支持该Unity版本的桌面系统和键盘鼠标。
 
-## Tian 地图美术版
-
-[引导关与三层终关：Unity 场景、Blender 源文件、实景预览和逐物件清单](ArtSource/TianMaps/README.md)
-
-[双面门、门框和楼梯的 Blender 源文件与 Unity 预览](ArtSource/TianMaps/GateAndStairs/README.md)
+原始素材、源代码中的作者信息及许可证声明保持原样；相关权利归原权利人所有。

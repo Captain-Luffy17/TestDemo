@@ -28,10 +28,22 @@ namespace YesterdaysMe
             gameObject.layer = 10;
         }
 
+        private void OnEnable() => GhostPlayback.Erased += ForgetGhost;
+        private void OnDisable() => GhostPlayback.Erased -= ForgetGhost;
+        private void ForgetGhost(GhostPlayback ghost)
+        {
+            if (occupants.RemoveWhere(c => c && c.GetComponentInParent<GhostPlayback>() == ghost) == 0 || occupants.Count != 0) return;
+            releaseAt = Time.time + releaseDelay;
+        }
+
         private void OnTriggerEnter(Collider other)
         {
             if (!IsAllowed(other) || !occupants.Add(other))
                 return;
+
+            if (other.GetComponentInParent<PlayerController>() &&
+                (target is BridgeMover || (additionalTargets != null && System.Array.Exists(additionalTargets, t => t is BridgeMover))))
+                DialogueDirector.Current?.Trigger("onBridgePlate");
 
             releaseAt = -1f;
             if (mode == ActivationMode.Toggle)

@@ -14,7 +14,14 @@ namespace YesterdaysMe
         private Collider[] colliders;
         private Rigidbody body;
         private float playbackElapsed;
+        private bool deathTimeline;
+        public static event System.Action<GhostPlayback> Erased;
+        private BlobShadow[] blobShadows;
+        public static event System.Action<GhostPlayback> Started;
 
+        // Only reaching the final recorded frame stamps a completion for the HUD.
+        public float LastFinishedAt { get; private set; } = float.NegativeInfinity;
+        public float Elapsed => playbackElapsed;
         public bool IsPlaybackActive => playbackFrames != null && isActiveAndEnabled;
 
         private void Awake()
@@ -23,7 +30,11 @@ namespace YesterdaysMe
             initialRotation = transform.rotation;
             SetLayerRecursively(transform, ghostLayer);
             renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (var surface in renderers)
+                if (surface is MeshRenderer && !surface.sharedMaterial && !surface.GetComponentInParent<BlobShadow>())
+                    surface.sharedMaterial = GhostLightAsh.RestingMaterial;
             colliders = GetComponentsInChildren<Collider>(true);
+            blobShadows = GetComponentsInChildren<BlobShadow>(true);
             body = GetComponent<Rigidbody>();
 
             if (body != null)
@@ -46,14 +57,31 @@ namespace YesterdaysMe
 
         private void FixedUpdate()
         {
+            if (!deathTimeline)
+                AdvancePlayback(Time.fixedDeltaTime);
+        }
+
+        // 死亡演出暂停物理时，由死亡流程用非缩放时间驱动残影。
+        public void BeginDeathTimeline() => deathTimeline = true;
+        public void EndDeathTimeline() => deathTimeline = false;
+
+        public void AdvanceForDeath(float unscaledDeltaTime)
+        {
+            if (deathTimeline && unscaledDeltaTime > 0f)
+                AdvancePlayback(unscaledDeltaTime);
+        }
+
+        private void AdvancePlayback(float deltaTime)
+        {
             if (playbackFrames == null || playbackFrames.Count == 0)
                 return;
 
             float duration = playbackFrames[playbackFrames.Count - 1].time;
-            playbackElapsed += Time.fixedDeltaTime;
+            playbackElapsed += deltaTime;
             if (playbackElapsed >= duration)
             {
                 StopPlayback();
+                LastFinishedAt = Time.time;
                 return;
             }
 
@@ -68,6 +96,7 @@ namespace YesterdaysMe
             if (frames == null || frames.Count == 0)
                 return;
 
+            LastFinishedAt = float.NegativeInfinity;
             playbackFrames = new List<RecordedFrame>(frames);
             playbackElapsed = 0f;
             SetVisible(true);
@@ -84,10 +113,12 @@ namespace YesterdaysMe
                     transform.SetPositionAndRotation(first.position, first.rotation);
                 }
             }
+            Started?.Invoke(this);
         }
 
         public void StopPlayback()
         {
+            LastFinishedAt = float.NegativeInfinity;
             playbackFrames = null;
             playbackElapsed = 0f;
             if (body != null)
@@ -102,9 +133,17 @@ namespace YesterdaysMe
             SetVisible(false);
         }
 
-        public void EraseByLight()
+        public void EraseByLight() => EraseByLight(transform.position);
+
+        public void EraseByLight(Vector3 hitWorldPos)
         {
+            if (!IsPlaybackActive) return;
+            // StopPlayback resets the root pose. Read the pose before the synchronous stop.
+            var position = transform.position;
+            var rotation = transform.rotation;
             StopPlayback();
+            Erased?.Invoke(this);
+            GhostLightAsh.DieByLight(transform, position, rotation, hitWorldPos, renderers);
         }
 
         public void ResetState()
@@ -170,6 +209,7 @@ namespace YesterdaysMe
 
         private void SetVisible(bool visible)
         {
+            foreach (var blob in blobShadows) if (blob) blob.enabled = visible;
             if (renderers != null)
             {
                 foreach (Renderer renderer in renderers)

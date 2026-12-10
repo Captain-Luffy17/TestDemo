@@ -32,3 +32,6 @@ desktop.ini
 # Local logs and dumps
 *.log
 *.dmp
+
+# Local Unity/IDE files
+.vsconfig

@@ -1,0 +1,64 @@
+{
+  "dialogue": [
+    {
+      "id": "dialog.intro.01",
+      "speaker": "ME",
+      "lines": {
+        "en": "dialog.intro.01",
+        "zh": "dialog.intro.01"
+      },
+      "trigger": "onSpawn",
+      "freeze": false
+    },
+    {
+      "id": "dialog.intro.02",
+      "speaker": "ME",
+      "lines": {
+        "en": "dialog.intro.02",
+        "zh": "dialog.intro.02"
+      },
+      "trigger": "onFirstSeeShadow",
+      "freeze": false
+    },
+    {
+      "id": "dialog.field.bridge",
+      "speaker": "ME",
+      "lines": {
+        "zh": "dialog.field.bridge",
+        "en": "dialog.field.bridge"
+      },
+      "trigger": "onBridgePlate",
+      "freeze": false
+    },
+    {
+      "id": "dialog.field.pickup",
+      "speaker": "ME",
+      "lines": {
+        "zh": "dialog.field.pickup",
+        "en": "dialog.field.pickup"
+      },
+      "trigger": "onPickup",
+      "freeze": false
+    },
+    {
+      "id": "dialog.field.erased",
+      "speaker": "ME",
+      "lines": {
+        "zh": "dialog.field.erased",
+        "en": "dialog.field.erased"
+      },
+      "trigger": "onErased",
+      "freeze": false
+    },
+    {
+      "id": "dialog.field.receiver",
+      "speaker": "ME",
+      "lines": {
+        "zh": "dialog.field.receiver",
+        "en": "dialog.field.receiver"
+      },
+      "trigger": "onReceiverLit",
+      "freeze": false
+    }
+  ]
+}

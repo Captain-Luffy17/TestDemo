@@ -41,7 +41,7 @@ public class MouseLook : MonoBehaviour
         if (characterBody)
             targetCharacterDirection = characterBody.transform.localRotation.eulerAngles;
         
-        if (lockCursor)
+        if (lockCursor && !YesterdaysMe.MistInterface.Blocked)
             LockCursor();
 
     }
@@ -55,12 +55,13 @@ public class MouseLook : MonoBehaviour
 
     private void OnEnable()
     {
-        if (lockCursor)
+        if (lockCursor && !YesterdaysMe.MistInterface.Blocked)
             LockCursor();
     }
 
     void Update()
     {
+        if (YesterdaysMe.MistInterface.Blocked) return;
         // Allow the script to clamp based on a desired target value.
         var targetOrientation = Quaternion.Euler(targetDirection);
         var targetCharacterOrientation = Quaternion.Euler(targetCharacterDirection);
@@ -96,6 +97,66 @@ public class MouseLook : MonoBehaviour
         }
     }
 
+    // Stores the camera look state as well as its visible transforms so a checkpoint
+    // restore cannot be overwritten by stale mouse-look values on the next Update.
+    public struct ViewState
+    {
+        public Vector3 targetDirection;
+        public Vector3 targetCharacterDirection;
+        public Vector2 smoothMouse;
+        public float pitch;
+        public float yaw;
+        public Quaternion cameraLocalRotation;
+        public Quaternion characterLocalRotation;
+        public bool hasCharacterBody;
+    }
+
+    public ViewState CaptureViewState()
+    {
+        return new ViewState
+        {
+            targetDirection = targetDirection,
+            targetCharacterDirection = targetCharacterDirection,
+            smoothMouse = _smoothMouse,
+            pitch = pitch,
+            yaw = yaw,
+            cameraLocalRotation = transform.localRotation,
+            characterLocalRotation = characterBody ? characterBody.transform.localRotation : Quaternion.identity,
+            hasCharacterBody = characterBody != null
+        };
+    }
+
+    public void RestoreViewState(ViewState state)
+    {
+        targetDirection = state.targetDirection;
+        pitch = state.pitch;
+        _smoothMouse = Vector2.zero;
+        mouseDelta = Vector2.zero;
+        transform.localRotation = state.cameraLocalRotation;
+
+        if (state.hasCharacterBody && characterBody)
+        {
+            Transform body = characterBody.transform;
+            if (body == transform.root)
+            {
+                // The player root has already been restored from its checkpoint/carrier.
+                // Re-applying its old local rotation here can undo the carrier-relative pose.
+                targetCharacterDirection = body.localRotation.eulerAngles;
+                yaw = NormalizeAngle(targetCharacterDirection.y);
+            }
+            else
+            {
+                targetCharacterDirection = state.targetCharacterDirection;
+                yaw = state.yaw;
+                body.localRotation = state.characterLocalRotation;
+            }
+        }
+        else
+        {
+            targetCharacterDirection = state.targetCharacterDirection;
+            yaw = state.yaw;
+        }
+    }
     private static float NormalizeAngle(float angle)
     {
         while (angle > 180f) angle -= 360f;

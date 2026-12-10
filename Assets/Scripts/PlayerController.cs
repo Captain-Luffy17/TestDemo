@@ -20,6 +20,7 @@ namespace YesterdaysMe
         private Vector3 initialPosition;
         private Quaternion initialRotation;
         private bool inputEnabled = false;
+        private bool endingInputLocked;
         private bool jumpRequested;
         private Camera firstPersonCamera;
         private Camera thirdPersonCamera;
@@ -29,6 +30,20 @@ namespace YesterdaysMe
         private bool firstPersonActive;
 
         public bool IsFirstPersonActive => firstPersonActive;
+
+        public Camera EndingOverviewCamera => thirdPersonCamera;
+
+        public void SetEndingInputLock(bool locked)
+        {
+            endingInputLocked = locked;
+            jumpRequested = false;
+            if (locked)
+            {
+                SetView(false);
+                inputEnabled = false;
+            }
+            else inputEnabled = firstPersonActive;
+        }
 
         private void Awake()
         {
@@ -53,15 +68,21 @@ namespace YesterdaysMe
             if (thirdPersonCamera != null)
                 thirdPersonAudio = thirdPersonCamera.GetComponent<AudioListener>();
             SetView(!startInThirdPerson);
+
+            // Install fall recovery on the real player instance; the scene-loaded hook
+            // can run before a player prefab has been spawned.
+            if (!GetComponent<YesterdaysMe.SignalLostDeath>())
+                gameObject.AddComponent<YesterdaysMe.SignalLostDeath>();
         }
 
         private void Update()
         {
+            if (MistInterface.Blocked || endingInputLocked) return;
             if (Input.GetKeyDown(viewToggleKey))
                 SetView(!firstPersonActive);
             if (!inputEnabled)
                 return;
-            if (Input.GetKeyDown(KeyCode.Space) && IsGrounded())
+            if (!DialogueDirector.OwnsSpace && Input.GetKeyDown(KeyCode.Space) && IsGrounded())
                 jumpRequested = true;
         }
 
@@ -176,3 +197,4 @@ namespace YesterdaysMe
         }
     }
 }
+
