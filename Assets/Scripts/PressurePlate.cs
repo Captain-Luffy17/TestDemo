@@ -11,6 +11,14 @@ namespace YesterdaysMe
         private readonly HashSet<Collider> occupants = new HashSet<Collider>();
         private float releasedAt = -1f;
 
+        private void OnEnable() => GhostPlayback.Erased += ForgetGhost;
+        private void OnDisable() => GhostPlayback.Erased -= ForgetGhost;
+        private void ForgetGhost(GhostPlayback ghost)
+        {
+            if (occupants.RemoveWhere(c => c && c.GetComponentInParent<GhostPlayback>() == ghost) == 0 || occupants.Count != 0) return;
+            releasedAt = Time.time + releaseDelay;
+        }
+
         private void OnTriggerEnter(Collider other)
         {
             if (other.GetComponentInParent<PlayerController>() != null ||

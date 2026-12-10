@@ -7,11 +7,18 @@ namespace YesterdaysMe
     {
         [SerializeField] private Text messageText;
 
+        public event System.Action Reached;
+
         private void OnTriggerEnter(Collider other)
         {
             if (other.GetComponentInParent<PlayerController>() == null)
                 return;
 
+            if (Reached != null)
+            {
+                Reached.Invoke();
+                return;
+            }
             if (messageText == null)
                 return;
 
@@ -20,3 +27,4 @@ namespace YesterdaysMe
         }
     }
 }
+

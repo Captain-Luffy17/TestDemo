@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "key": "dialog.intro.01",
+      "text": "我在哪……为什么会在这里？"
+    },
+    {
+      "key": "dialog.intro.02",
+      "text": "发生了什么……那是我吗？"
+    },
+    {
+      "key": "tutorial.record",
+      "text": "按 R 开始录制"
+    },
+    {
+      "key": "tutorial.save",
+      "text": "再按 R 结束录制"
+    },
+    {
+      "key": "tutorial.play",
+      "text": "按 F 开始回放"
+    },
+    {
+      "key": "tutorial.select",
+      "text": "切回 {0} 号槽后按 F 开始回放"
+    },
+    {
+      "key": "dialog.field.bridge",
+      "text": "这东西，会影响桥？"
+    },
+    {
+      "key": "dialog.field.pickup",
+      "text": "这些东西，我应该放到哪？"
+    },
+    {
+      "key": "dialog.field.erased",
+      "text": "遇到光，“我”就会消失？"
+    },
+    {
+      "key": "dialog.field.receiver",
+      "text": "看来我要搭建这些光路。"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+PASS Title exactly one active subscriber
+PASS Title focus Enter · 进入
+PASS Title selected/blurred/reselected 1 / 0.76 / 1
+PASS fresh default Normal
+PASS Field exactly one active subscriber
+PASS Pause exactly one active subscriber
+PASS Pause focus Resume
+PASS Pause selected/blurred/reselected 1 / 0.76 / 1
+PASS Guide exactly one active subscriber
+PASS Guide focus Return
+PASS Guide selected/blurred/reselected 1 / 0.76 / 1
+PASS Guide hidden Glass · 暗面
+PASS Guide hidden Panel · 纸面
+PASS Guide hidden Rule · 分隔线
+PASS Guide hidden Rule · 分隔线
+PASS Guide hidden Rule · 分隔线
+PASS Settings exactly one active subscriber
+PASS Settings focus Volume
+PASS Settings selected/blurred/reselected 1 / 0.76 / 1
+PASS Settings hidden Glass · 暗面
+PASS Settings hidden Panel · 纸面
+PASS Settings hidden Rule · 分隔线
+PASS Settings hidden Rule · 分隔线
+PASS strength button targets scene instance
+PASS Off cancels event immediately
+PASS Off suppresses opening and survives page return
+PASS Low at 45 percent
+PASS Normal restored
+PASS Quit exactly one active subscriber
+PASS Quit focus Cancel
+PASS Quit selected/blurred/reselected 1 / 0.76 / 1
+PASS Quit hidden Glass · 暗面
+PASS Quit hidden Panel · 纸面
+PASS Quit hidden Rule · 分隔线
+PASS Quit hidden Rule · 分隔线
+PASS Bag exactly one active subscriber
+PASS Bag focus 返回
+PASS Bag selected/blurred/reselected 1 / 0.76 / 1
+PASS 30 storage cells and two hands
+PASS bag entrance released compositor
+PASS rapid local reverse keeps content visible
+PASS Field exactly one active subscriber
+PASS Credits exactly one active subscriber
+PASS Credits focus Title
+PASS Credits selected/blurred/reselected 1 / 0.76 / 1
+PASS Credits hidden Rule · 分隔线
+PASS Title exactly one active subscriber
+PASS Title focus Enter · 进入
+PASS Title selected/blurred/reselected 1 / 0.76 / 1
+PASS reload restored Low
+PASS Assets/MistUI/Signal/WaveDistort.shader supported and compiled
+PASS Assets/MistUI/TitleTape/Resources/TitleSignalTear.shader supported and compiled

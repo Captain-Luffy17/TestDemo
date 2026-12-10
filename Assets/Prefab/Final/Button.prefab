@@ -2955,6 +2955,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4648526901481757034}
+  - component: {fileID: 5764310179281706922}
+  - component: {fileID: 7501592316893274357}
   m_Layer: 0
   m_Name: Button
   m_TagString: Untagged
@@ -3019,6 +3021,44 @@ Transform:
   - {fileID: 2227806003285959191}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &5764310179281706922
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8347963262571143138}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.02, y: 0.37, z: 1.0199999}
+  m_Center: {x: 0, y: -0.05678971, z: 0}
+--- !u!114 &7501592316893274357
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8347963262571143138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c824a335ef5958419a25f653ca710b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  target: {fileID: 0}
+  mode: 0
+  allowPlayer: 1
+  allowGhost: 1
+  releaseDelay: 0.15
 --- !u!1 &8410656035173621623
 GameObject:
   m_ObjectHideFlags: 0

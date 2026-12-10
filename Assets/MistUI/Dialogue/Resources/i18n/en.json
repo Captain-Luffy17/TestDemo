@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "key": "dialog.intro.01",
+      "text": "Where... where is this? Why would I be here?"
+    },
+    {
+      "key": "dialog.intro.02",
+      "text": "What happened... is that... me?"
+    },
+    {
+      "key": "tutorial.record",
+      "text": "Press R to start recording"
+    },
+    {
+      "key": "tutorial.save",
+      "text": "Press R again to end recording"
+    },
+    {
+      "key": "tutorial.play",
+      "text": "Press F to start playback"
+    },
+    {
+      "key": "tutorial.select",
+      "text": "Select slot {0}, then press F to play"
+    },
+    {
+      "key": "dialog.field.bridge",
+      "text": "Does this thing move the bridge?"
+    },
+    {
+      "key": "dialog.field.pickup",
+      "text": "Where am I supposed to put these things?"
+    },
+    {
+      "key": "dialog.field.erased",
+      "text": "If the light hits me… does that other me disappear?"
+    },
+    {
+      "key": "dialog.field.receiver",
+      "text": "Looks like I have to connect these beams."
+    }
+  ]
+}
