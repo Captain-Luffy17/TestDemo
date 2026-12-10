@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: DrawdownTerrain
+  m_Shader: {fileID: 4800000, guid: 5c001f4ecdd6b40d5bf089f445362e56, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CracksColor:
+        m_Texture: {fileID: 2800000, guid: 6c8c13d1ce16e493bbd25e0892035123, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CracksNormal:
+        m_Texture: {fileID: 2800000, guid: c5cfa956d1d144e53a4c5890a6db05b4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CracksRoughness:
+        m_Texture: {fileID: 2800000, guid: f63c11e033c7d4c8d96654f38acb18b0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScreeColor:
+        m_Texture: {fileID: 2800000, guid: b38222650cf4e46cebdd9c6ba4f359ad, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScreeNormal:
+        m_Texture: {fileID: 2800000, guid: a703403165fb64e4e9396cbc9fde9950, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScreeRoughness:
+        m_Texture: {fileID: 2800000, guid: b3da2a922d260411f9ec02eeaa3fd487, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SiltColor:
+        m_Texture: {fileID: 2800000, guid: 4f815893cbc494ab1ab7859437573f07, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SiltNormal:
+        m_Texture: {fileID: 2800000, guid: af6519f3b77de4f45bd089d37e0879fc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SiltRoughness:
+        m_Texture: {fileID: 2800000, guid: b7d94fd94700f4b6594048e6bfe90897, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SlateColor:
+        m_Texture: {fileID: 2800000, guid: c6962c39df6774a8d8012faadef5b516, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SlateNormal:
+        m_Texture: {fileID: 2800000, guid: f80e32df4da004e0eb8f7248ae3e8bbc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SlateRoughness:
+        m_Texture: {fileID: 2800000, guid: ff4d6cc3cb1b8475eb20e6460d44efdc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors:
+    - _GroundTint: {r: 0.46, g: 0.425, b: 0.43, a: 1}
+    - _MistTint: {r: 0.52, g: 0.52, b: 0.65, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

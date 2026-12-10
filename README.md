@@ -1,6 +1,8 @@
 # YesterdaysMe · 昨日的我
 
-Unity 源工程，使用 **Unity 2022.3.62f2c1 (92e6e6be66dc)**。
+Unity 源工程，使用 **Unity 2022.3.62f3 (96770f904ca7)**。
+
+本地合并版沿用 Yiyan 的正式三层关卡，接入 Jry 的可行走水库、三层外壳和支柱碰撞。探索外景可从一楼坡道出入。三楼靠终点的侧开口装有固定观景玻璃，从室内完成解谜即可触发结局。
 
 ## 打开与运行
 
@@ -14,7 +16,7 @@ WASD 移动，鼠标观察，Space 跳跃，E 拾取/安装/取回，Q 切换携
 
 具体操作见 [游戏操作说明](docs/游戏操作说明.md)，关卡设计见 [关卡设计说明](docs/关卡设计说明.md)。
 
-> 仓库说明：本分支（`Yiyan`）已用这份完整交付版替换早先的两关灰盒。旧版说明留存在 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)，仅作历史参考，入口以 `Assets/TestFinalScene.unity` 为准。
+> 仓库说明：上游 `Yiyan` 分支已用这份完整交付版替换早先的两关灰盒。旧版说明留存在 [docs/ym-playable-demo.md](docs/ym-playable-demo.md)，仅作历史参考，入口以 `Assets/TestFinalScene.unity` 为准。
 
 正式游戏由场景内Bootstrap正常初始化，无需运行任何生成场景或自动演示菜单。其他原有场景及美术源素材一并保留；正式入口为TestFinalScene。本工程需要支持该Unity版本的桌面系统和键盘鼠标。
 
