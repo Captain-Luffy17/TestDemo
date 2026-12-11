@@ -83,6 +83,9 @@ namespace YesterdaysMe
 
         public void PickUp(PlayerInteractor player, Transform hand, Vector3 carryOffset)
         {
+            bool acquiredFromWorld = !isCarried;
+            bool fromSocket = currentPlace != null;
+            Vector3 audioPosition = fromSocket ? currentPlace.ItemAnchor.position : transform.position;
             if (currentPlace != null)
             {
                 currentPlace.Release(this);
@@ -105,6 +108,9 @@ namespace YesterdaysMe
                 }
                 body.isKinematic = true;
             }
+
+            if (acquiredFromWorld)
+                FinalSceneAudio.PlayItem(this, fromSocket ? "OpticalRemove" : "OpticalPickup", audioPosition);
         }
 
         public bool PlaceAt(PuzzlePlace place)
@@ -136,6 +142,7 @@ namespace YesterdaysMe
             SetColliders(true, true);
             if (body != null)
                 body.isKinematic = true;
+            FinalSceneAudio.PlayItem(this, "OpticalInstall", place.ItemAnchor.position);
             return true;
         }
 

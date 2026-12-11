@@ -12,6 +12,10 @@ namespace YesterdaysMe
         private bool lightPowered;
         private Rigidbody body;
 
+        internal bool IsFullyExtended => extendedOffset.sqrMagnitude > .0001f &&
+            ((body != null ? body.position : transform.position) -
+             (retractedPosition + extendedOffset)).sqrMagnitude <= .000225f;
+
         private void Awake()
         {
             retractedPosition = transform.position;

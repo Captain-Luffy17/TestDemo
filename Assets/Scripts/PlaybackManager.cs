@@ -196,6 +196,7 @@ namespace YesterdaysMe
             SetState(PlaybackState.Recording);
             RecordCurrentFrame();
             UpdateUi();
+            FinalSceneAudio.PlayControl(this, "RecordStart");
         }
 
         public void StopRecording()
@@ -211,6 +212,8 @@ namespace YesterdaysMe
                 ? PlaybackState.Playing
                 : HasRecording ? PlaybackState.Saved : PlaybackState.Idle);
             UpdateUi();
+            if (tracks[activeSlot].Count > 1 && tracks[activeSlot][tracks[activeSlot].Count - 1].time > 0f)
+                FinalSceneAudio.PlayControl(this, "RecordSaved");
         }
 
         public void StartPlayback()
@@ -228,6 +231,8 @@ namespace YesterdaysMe
             ghostSlots[activeSlot].BeginPlayback(tracks[activeSlot], player != null ? player.MoveSpeed : 4.6f);
             SetState(PlaybackState.Playing);
             UpdateUi();
+            if (ghostSlots[activeSlot].IsPlaybackActive && tracks[activeSlot][tracks[activeSlot].Count - 1].time > 0f)
+                FinalSceneAudio.PlayControl(this, "PlaybackStart");
         }
 
         public void RecordCurrentFrame()

@@ -19,6 +19,9 @@ namespace YesterdaysMe
         private bool latched;
 
         public bool IsStopped => pressed || latched;
+        internal bool IsLatched => latched;
+        internal LightReceiver TimingReceiver => receiver;
+        internal DoorMover ExitDoor => lockedTarget as DoorMover;
 
         private void Awake()
         {

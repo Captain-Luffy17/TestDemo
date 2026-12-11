@@ -8,6 +8,8 @@ namespace YesterdaysMe
         [SerializeField] private GameObject target;
         [SerializeField] private bool showWhenPowered = true;
 
+        internal GameObject Target => target;
+
         private void Awake()
         {
             SetPowered(false);

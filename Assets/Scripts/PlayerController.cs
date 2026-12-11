@@ -48,6 +48,8 @@ namespace YesterdaysMe
 
         public bool IsFirstPersonActive => firstPersonActive;
 
+        internal AudioListener SceneAudioListener => firstPersonAudio != null ? firstPersonAudio : thirdPersonAudio;
+
         public Camera EndingOverviewCamera => thirdPersonCamera;
 
         public void SetEndingInputLock(bool locked)
@@ -118,13 +120,14 @@ namespace YesterdaysMe
             if (firstPersonCamera != null)
             {
                 firstPersonCamera.enabled = firstPersonActive;
-                if (firstPersonAudio != null) firstPersonAudio.enabled = firstPersonActive;
+                if (firstPersonAudio != null) firstPersonAudio.enabled = FinalSceneAudio.IsFinalScene(gameObject.scene) || firstPersonActive;
                 if (firstPersonMouseLook != null) firstPersonMouseLook.enabled = firstPersonActive;
             }
             if (thirdPersonCamera != null)
             {
                 thirdPersonCamera.enabled = !firstPersonActive;
-                if (thirdPersonAudio != null) thirdPersonAudio.enabled = !firstPersonActive;
+                if (thirdPersonAudio != null) thirdPersonAudio.enabled = FinalSceneAudio.IsFinalScene(gameObject.scene)
+                    ? firstPersonAudio == null : !firstPersonActive;
             }
         }
 
@@ -203,7 +206,9 @@ namespace YesterdaysMe
             body.position += Vector3.up * (stepHeight + 0.02f);
         }
 
-        public bool IsGrounded()
+        public bool IsGrounded() => TryGetGround(out _);
+
+        internal bool TryGetGround(out RaycastHit hit)
         {
             CapsuleCollider capsule = GetComponent<CapsuleCollider>();
             float radius = capsule != null ? Mathf.Max(0.1f, capsule.radius * 0.85f) : 0.25f;
@@ -211,7 +216,7 @@ namespace YesterdaysMe
                 ? capsule.bounds.extents.y - radius + groundRayLength
                 : groundRayLength;
             Vector3 origin = capsule != null ? capsule.bounds.center : transform.position;
-            return Physics.SphereCast(origin, radius, Vector3.down, out _, distance, groundMask,
+            return Physics.SphereCast(origin, radius, Vector3.down, out hit, distance, groundMask,
                 QueryTriggerInteraction.Ignore);
         }
 

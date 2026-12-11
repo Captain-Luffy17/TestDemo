@@ -7,6 +7,9 @@ namespace YesterdaysMe
         [SerializeField] private DoorMover firstDoor;
         [SerializeField] private DoorMover secondDoor;
 
+        internal DoorMover FirstDoor => firstDoor;
+        internal DoorMover SecondDoor => secondDoor;
+
         private void Start()
         {
             // Runs after DoorMover.Awake so the initial state is not overwritten by startsOpen.

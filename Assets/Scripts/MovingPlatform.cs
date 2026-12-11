@@ -23,6 +23,9 @@ namespace YesterdaysMe
         private Rigidbody body;
 
         public bool IsRaised => powered && !blocked;
+        internal Vector3 AudioPosition => body != null ? body.position : transform.position;
+        internal bool IsAtEndpoint => (AudioPosition - lowerPosition).sqrMagnitude <= .000225f ||
+            (AudioPosition - (lowerPosition + raisedOffset)).sqrMagnitude <= .000225f;
 
         private void Awake()
         {

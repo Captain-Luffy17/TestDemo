@@ -121,6 +121,9 @@ namespace YesterdaysMe
         }
 
         public bool IsPressed => occupants.Count > 0;
+        internal bool IsAudiblyPressed => mode == ActivationMode.Hold ? lastPressed : toggled;
+        internal bool ControlsTimingStand => target is MovingPuzzlePlace ||
+            (additionalTargets != null && System.Array.Exists(additionalTargets, t => t is MovingPuzzlePlace));
 
         private bool IsAllowed(Collider other)
         {

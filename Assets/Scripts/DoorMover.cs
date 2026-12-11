@@ -14,6 +14,11 @@ namespace YesterdaysMe
         private bool pressurePressed;
         private Rigidbody body;
 
+        internal bool WantsOpen => manuallyOpen || lightPowered || pressurePressed;
+        internal bool IsFullyOpen => openOffset.sqrMagnitude > .0001f &&
+            ((body != null ? body.position : transform.position) -
+             (closedPosition + openOffset)).sqrMagnitude <= .000225f;
+
         private void Awake()
         {
             closedPosition = transform.position;
@@ -28,7 +33,7 @@ namespace YesterdaysMe
 
         private void FixedUpdate()
         {
-            bool isOpen = manuallyOpen || lightPowered || pressurePressed;
+            bool isOpen = WantsOpen;
             Vector3 destination = closedPosition + (isOpen ? openOffset : Vector3.zero);
             Vector3 nextPosition = Vector3.MoveTowards(
                 body != null ? body.position : transform.position,

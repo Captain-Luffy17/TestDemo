@@ -77,6 +77,7 @@ namespace YesterdaysMe
             if (interactor) interactor.enabled = false;
             CaptureBeams();
             if (ui) ui.PrepareForEnding();
+            FinalSceneAudio.PlayEnding(this);
             StartCoroutine(RunEnding());
         }
 
