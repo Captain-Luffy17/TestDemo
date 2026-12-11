@@ -19,12 +19,14 @@ namespace YesterdaysMe
         public float time;
         public Vector3 position;
         public Quaternion rotation;
+        public TianMotionFrame motion;
 
         public RecordedFrame(float timestamp, Transform source)
         {
             time = timestamp;
             position = source.position;
             rotation = source.rotation;
+            motion = TianMotionFrame.Idle;
         }
     }
 
@@ -50,6 +52,7 @@ namespace YesterdaysMe
         private readonly List<List<RecordedFrame>> tracks = new List<List<RecordedFrame>>();
         private readonly List<RecordedFrame> recordingFrames = new List<RecordedFrame>();
         private float recordingElapsed;
+        private TianCharacterMotion characterMotion;
         private PlaybackState state;
         private int activeSlot;
         [SerializeField] private string interruptedHint = "升降平台正在移动，录制已停止";
@@ -110,6 +113,7 @@ namespace YesterdaysMe
             if (ghostSlots == null || ghostSlots.Length == 0)
                 ghostSlots = FindObjectsOfType<GhostPlayback>();
 
+            characterMotion = player != null ? player.GetComponent<TianCharacterMotion>() : null;
             EnsureGhostSlots();
             EnsureTrackCapacity(ghostSlotCount);
             activeSlot = ghostSlotCount > 0 ? Mathf.Clamp(activeSlot, 0, ghostSlotCount - 1) : 0;
@@ -221,7 +225,7 @@ namespace YesterdaysMe
             if (tracks[activeSlot].Count == 0)
                 return;
 
-            ghostSlots[activeSlot].BeginPlayback(tracks[activeSlot]);
+            ghostSlots[activeSlot].BeginPlayback(tracks[activeSlot], player != null ? player.MoveSpeed : 4.6f);
             SetState(PlaybackState.Playing);
             UpdateUi();
         }
@@ -240,7 +244,12 @@ namespace YesterdaysMe
                 recordingElapsed - recordingFrames[recordingFrames.Count - 1].time >= 0.01f ||
                 (force && recordingElapsed > recordingFrames[recordingFrames.Count - 1].time))
             {
-                recordingFrames.Add(new RecordedFrame(recordingElapsed, player.transform));
+                if (characterMotion == null && TianCharacterMotion.IsFinalScene(player.gameObject))
+                    characterMotion = player.GetComponent<TianCharacterMotion>();
+                var frame = new RecordedFrame(recordingElapsed, player.transform);
+                if (characterMotion != null && characterMotion.IsReady)
+                    frame.motion = characterMotion.Motion;
+                recordingFrames.Add(frame);
             }
         }
 
@@ -398,11 +407,22 @@ namespace YesterdaysMe
             return false;
         }
 
+#if UNITY_EDITOR
+        public void PreviewSelectSlot(int index)
+        {
+            if (state != PlaybackState.Recording && index >= 0 && index < ghostSlotCount)
+            {
+                activeSlot = index;
+                UpdateUi();
+            }
+        }
+
+        public void PreviewStopPlayback() => StopActiveSlotPlayback();
+#endif
+
         private void SetState(PlaybackState value)
         {
             state = value;
-            if (player != null)
-                player.SetInputEnabled(true);
         }
 
         private void UpdateUi()

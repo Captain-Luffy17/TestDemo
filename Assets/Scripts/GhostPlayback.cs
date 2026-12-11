@@ -22,6 +22,19 @@ namespace YesterdaysMe
         // Only reaching the final recorded frame stamps a completion for the HUD.
         public float LastFinishedAt { get; private set; } = float.NegativeInfinity;
         public float Elapsed => playbackElapsed;
+        private TianCharacterMotion characterMotion;
+        private readonly List<Vector2> jumpIntervals = new List<Vector2>();
+
+        internal TianMotionFrame CurrentMotion { get; private set; } = TianMotionFrame.Idle;
+        internal float MotionTime => playbackElapsed;
+        internal float SourceMoveSpeed { get; private set; } = 4.6f;
+
+        private void Start()
+        {
+            if (TianCharacterMotion.IsFinalScene(gameObject))
+                characterMotion = gameObject.AddComponent<TianCharacterMotion>();
+        }
+
         public bool IsPlaybackActive => playbackFrames != null && isActiveAndEnabled;
 
         private void Awake()
@@ -91,13 +104,17 @@ namespace YesterdaysMe
             ApplyFrame(frame);
         }
 
-        public void BeginPlayback(List<RecordedFrame> frames)
+        public void BeginPlayback(List<RecordedFrame> frames, float sourceMoveSpeed = 4.6f)
         {
             if (frames == null || frames.Count == 0)
                 return;
 
             LastFinishedAt = float.NegativeInfinity;
             playbackFrames = new List<RecordedFrame>(frames);
+            SourceMoveSpeed = sourceMoveSpeed;
+            CurrentMotion = frames[0].motion;
+            BuildJumpIntervals();
+            characterMotion?.ResetMotion();
             playbackElapsed = 0f;
             SetVisible(true);
             enabled = true;
@@ -120,6 +137,9 @@ namespace YesterdaysMe
         {
             LastFinishedAt = float.NegativeInfinity;
             playbackFrames = null;
+            CurrentMotion = TianMotionFrame.Idle;
+            jumpIntervals.Clear();
+            characterMotion?.ResetMotion();
             playbackElapsed = 0f;
             if (body != null)
             {
@@ -138,12 +158,12 @@ namespace YesterdaysMe
         public void EraseByLight(Vector3 hitWorldPos)
         {
             if (!IsPlaybackActive) return;
-            // StopPlayback resets the root pose. Read the pose before the synchronous stop.
-            var position = transform.position;
-            var rotation = transform.rotation;
+            // Bake the currently posed body and visible carried meshes before resetting their transforms.
+            Renderer[] visible = System.Array.FindAll(GetComponentsInChildren<Renderer>(),
+                renderer => renderer.enabled);
+            GhostLightAsh.DieByLight(transform, transform.position, transform.rotation, hitWorldPos, visible);
             StopPlayback();
             Erased?.Invoke(this);
-            GhostLightAsh.DieByLight(transform, position, rotation, hitWorldPos, renderers);
         }
 
         public void ResetState()
@@ -179,7 +199,8 @@ namespace YesterdaysMe
                 {
                     time = time,
                     position = Vector3.Lerp(previous.position, next.position, t),
-                    rotation = Quaternion.Slerp(previous.rotation, next.rotation, t)
+                    rotation = Quaternion.Slerp(previous.rotation, next.rotation, t),
+                    motion = TianMotionFrame.Interpolate(previous.motion, next.motion, t)
                 };
                 return true;
             }
@@ -189,6 +210,7 @@ namespace YesterdaysMe
 
         private void ApplyFrame(RecordedFrame frame)
         {
+            CurrentMotion = frame.motion;
             if (body != null)
             {
                 body.MovePosition(frame.position);
@@ -197,6 +219,61 @@ namespace YesterdaysMe
             else
             {
                 transform.SetPositionAndRotation(frame.position, frame.rotation);
+            }
+        }
+
+        private void BuildJumpIntervals()
+        {
+            jumpIntervals.Clear();
+            float takeoff = -1f;
+            for (int i = 1; i < playbackFrames.Count; i++)
+            {
+                RecordedFrame previous = playbackFrames[i - 1];
+                RecordedFrame current = playbackFrames[i];
+                if (previous.motion.jumpSequence != current.motion.jumpSequence)
+                    takeoff = previous.time;
+                if (takeoff < 0f || !current.motion.grounded || current.time - takeoff < .08f)
+                    continue;
+                jumpIntervals.Add(new Vector2(takeoff, current.time));
+                takeoff = -1f;
+            }
+        }
+
+        internal void GetJumpPose(out float sourceTime, out float weight)
+        {
+            sourceTime = weight = 0f;
+            float previousEnd = 0f;
+            for (int i = 0; i < jumpIntervals.Count; i++)
+            {
+                Vector2 jump = jumpIntervals[i];
+                float start = Mathf.Max(jump.x - .17f, previousEnd);
+                float end = jump.y + .46f;
+                if (i + 1 < jumpIntervals.Count)
+                    end = Mathf.Min(end, Mathf.Lerp(jump.y, jumpIntervals[i + 1].x, .65f));
+                previousEnd = end;
+                if (playbackElapsed < start)
+                    return;
+                if (playbackElapsed >= end)
+                    continue;
+
+                if (playbackElapsed < jump.x)
+                {
+                    float progress = Mathf.InverseLerp(start, jump.x, playbackElapsed);
+                    sourceTime = Mathf.Lerp(.66f, .94f, progress);
+                    weight = Mathf.SmoothStep(0f, 1f, progress);
+                }
+                else if (playbackElapsed < jump.y)
+                {
+                    sourceTime = Mathf.Lerp(.94f, 1.49f, Mathf.InverseLerp(jump.x, jump.y, playbackElapsed));
+                    weight = 1f;
+                }
+                else
+                {
+                    float progress = Mathf.InverseLerp(jump.y, end, playbackElapsed);
+                    sourceTime = Mathf.Lerp(1.49f, 2.17f, progress);
+                    weight = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.25f, 1f, progress));
+                }
+                return;
             }
         }
 

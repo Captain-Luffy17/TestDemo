@@ -19,6 +19,7 @@ namespace YesterdaysMe
         private PlayerInteractor carrier;
         private LightBeamEmitter beamEmitter;
         private bool isCarried;
+        private Transform itemVisual;
         private Vector3 ownWorldScale = Vector3.one;
 
         [SerializeField, Min(0), Tooltip("0 使用类型默认重量（kg）")] float weightOverride;
@@ -37,9 +38,27 @@ namespace YesterdaysMe
             ownWorldScale = transform.lossyScale;
         }
 
+        internal Transform ItemVisual()
+        {
+            if (itemVisual != null)
+                return itemVisual;
+
+            itemVisual = new GameObject("Held Item Visual").transform;
+            int childCount = transform.childCount;
+            itemVisual.SetParent(transform, false);
+            for (int i = childCount - 1; i >= 0; i--)
+            {
+                Transform child = transform.GetChild(i);
+                if (child.childCount == 0 && child.TryGetComponent(out MeshRenderer _) &&
+                    !child.TryGetComponent(out Collider _))
+                    child.SetParent(itemVisual, false);
+            }
+            return itemVisual;
+        }
+
         public string GetInteractionPrompt(PlayerInteractor player)
         {
-            if (isCarried || !IsAvailable)
+            if (isCarried || !IsAvailable || !player.CanHold(this))
                 return string.Empty;
             string itemName = itemKind == PuzzleItemKind.Flashlight
                 ? flashlightLabel

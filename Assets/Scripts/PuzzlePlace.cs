@@ -57,8 +57,12 @@ namespace YesterdaysMe
             if (item == null)
                 return;
 
+            Pose origin = player.GetItemVisualPose(item);
             if (item.PlaceAt(this))
+            {
                 placedItem = item;
+                player.NotifyItemReleased(item, origin, true);
+            }
         }
 
         public void Release(CarryablePuzzleItem item)

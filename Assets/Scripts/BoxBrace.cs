@@ -21,6 +21,9 @@ namespace YesterdaysMe
         private Vector3 travelDirection;
         private float halfHeight;
 
+        internal Vector3 OutboundDirection => travelDirection;
+        internal float Displacement => Vector3.Dot(body.position - homePosition, travelDirection);
+
         private void Awake()
         {
             gameObject.layer = 10;

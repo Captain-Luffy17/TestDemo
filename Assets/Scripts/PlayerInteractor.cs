@@ -20,6 +20,8 @@ namespace YesterdaysMe
 
         public CarryablePuzzleItem HeldItem => inventory.hands.Get(RightActive);
         public string InteractionHint => Time.unscaledTime < fullUntil ? "FULL" : aimedInteractable?.GetInteractionPrompt(this) ?? string.Empty;
+        public CarryablePuzzleItem LeftHandItem => inventory.hands.left;
+        public CarryablePuzzleItem RightHandItem => inventory.hands.right;
         public Camera ViewCamera => viewCamera;
 
         private void Awake()
@@ -56,14 +58,32 @@ namespace YesterdaysMe
                 DropHeldItem();
         }
 
+        public CarryablePuzzleItem GetHeldItem(PuzzleItemKind kind)
+        {
+            bool preferRight = kind != PuzzleItemKind.Mirror;
+            var preferred = inventory.hands.Get(preferRight);
+            if (preferred != null && preferred.ItemKind == kind)
+                return preferred;
+            var other = inventory.hands.Get(!preferRight);
+            return other != null && other.ItemKind == kind ? other : null;
+        }
+
+        public bool CanHold(CarryablePuzzleItem item) => item != null && !item.IsCarried &&
+            (LeftHandItem == null || RightHandItem == null || inventory.FirstFree() >= 0);
+
         public bool TryHold(CarryablePuzzleItem item)
         {
             if (!item || item.IsCarried || !viewCamera) return false;
             var hands = inventory.hands;
             if (!hands.left || !hands.right)
             {
-                bool right = hands.left != null;
+                bool animate = TianInteractionMotion.Animates(item);
+                bool preferred = item.ItemKind != PuzzleItemKind.Mirror;
+                bool right = animate && hands.Get(preferred) == null ? preferred : hands.left != null;
+                Pose origin = animate ? GetItemVisualPose(item) : default;
                 EquipInHand(item, right);
+                if (animate && GetHeldItem(item.ItemKind) == item)
+                    GetComponent<TianCharacterMotion>()?.LiftItem(item, origin);
             }
             else
             {
@@ -93,6 +113,8 @@ namespace YesterdaysMe
 
         void Stow(CarryablePuzzleItem item, int slot)
         {
+            if (TianInteractionMotion.Animates(item))
+                item.ItemVisual().SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             inventory.slots[slot] = item;
             item.PickUp(this, transform, Vector3.zero);
             item.gameObject.SetActive(false);
@@ -106,6 +128,8 @@ namespace YesterdaysMe
             inventory.slots[slot] = null;
             if (outgoing) Stow(outgoing, slot);
             EquipInHand(incoming, right);
+            if (TianInteractionMotion.Animates(incoming) && GetHeldItem(incoming.ItemKind) == incoming)
+                GetComponent<TianCharacterMotion>()?.LiftItem(incoming, GetItemVisualPose(incoming));
             return true;
         }
 
@@ -128,13 +152,34 @@ namespace YesterdaysMe
             if (!HeldItem && inventory.hands.Get(!RightActive)) RightActive = !RightActive;
         }
 
-        public void DropHeldItem()
+        public void DropHeldItem() => DropItem(HeldItem);
+
+        private void DropItem(CarryablePuzzleItem item)
         {
-            var item = HeldItem;
             if (!item || !viewCamera) return;
-            item.Drop(viewCamera.transform.position + viewCamera.transform.forward * 1.25f,
-                Quaternion.LookRotation(viewCamera.transform.forward, Vector3.up));
+            Pose origin = GetItemVisualPose(item);
+            Transform eye = viewCamera.transform;
+            Vector3 position = eye.position + eye.forward * 1.25f;
+            if (LeftHandItem != null && RightHandItem != null)
+                position += eye.right * (item == LeftHandItem ? -.24f : .24f);
+            item.Drop(position, Quaternion.LookRotation(eye.forward, Vector3.up));
+            NotifyItemReleased(item, origin, false);
         }
+
+        internal Pose GetItemVisualPose(CarryablePuzzleItem item) =>
+            TianInteractionMotion.Animates(item) && GetComponent<TianCharacterMotion>() != null
+                ? TianInteractionMotion.VisualPose(item) : default;
+
+        internal void NotifyItemReleased(CarryablePuzzleItem item, Pose origin, bool placed)
+        {
+            if (TianInteractionMotion.Animates(item))
+                GetComponent<TianCharacterMotion>()?.ReleaseItem(item, origin, placed);
+        }
+
+#if UNITY_EDITOR
+        public void DropHeldItem(bool leftHand) => DropItem(leftHand ? LeftHandItem : RightHandItem);
+        public void PreviewInteract() => FindAimedInteractable()?.Interact(this);
+#endif
 
         private IGameplayInteractable FindAimedInteractable()
         {

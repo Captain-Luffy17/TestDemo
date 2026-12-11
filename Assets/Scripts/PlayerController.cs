@@ -29,6 +29,23 @@ namespace YesterdaysMe
         private MouseLook firstPersonMouseLook;
         private bool firstPersonActive;
 
+        internal Vector3 MovementIntent { get; private set; }
+        internal int JumpSequence { get; private set; }
+        internal float MoveSpeed => moveSpeed;
+#if UNITY_EDITOR
+        public Vector2? PreviewInput { get; set; }
+        public Camera PreviewObservationCamera => thirdPersonCamera;
+        public void SetPreviewView(bool firstPerson) => SetView(firstPerson);
+        public void PreviewJump() => RequestJump();
+        public bool ShowBodyInPreview { get; set; }
+#endif
+
+        private void Start()
+        {
+            if (TianCharacterMotion.IsFinalScene(gameObject) && GetComponent<GhostPlayback>() == null)
+                gameObject.AddComponent<TianCharacterMotion>();
+        }
+
         public bool IsFirstPersonActive => firstPersonActive;
 
         public Camera EndingOverviewCamera => thirdPersonCamera;
@@ -82,7 +99,13 @@ namespace YesterdaysMe
                 SetView(!firstPersonActive);
             if (!inputEnabled)
                 return;
-            if (!DialogueDirector.OwnsSpace && Input.GetKeyDown(KeyCode.Space) && IsGrounded())
+            if (!DialogueDirector.OwnsSpace && Input.GetKeyDown(KeyCode.Space))
+                RequestJump();
+        }
+
+        private void RequestJump()
+        {
+            if (inputEnabled && IsGrounded())
                 jumpRequested = true;
         }
 
@@ -109,12 +132,20 @@ namespace YesterdaysMe
         {
             if (!inputEnabled)
             {
+                MovementIntent = Vector3.zero;
                 body.velocity = new Vector3(0f, body.velocity.y, 0f);
                 return;
             }
 
             float horizontal = Input.GetAxisRaw("Horizontal");
             float depth = Input.GetAxisRaw("Vertical");
+#if UNITY_EDITOR
+            if (PreviewInput.HasValue)
+            {
+                horizontal = PreviewInput.Value.x;
+                depth = PreviewInput.Value.y;
+            }
+#endif
             Vector3 input = new Vector3(horizontal, 0f, depth);
             Camera viewCamera = firstPersonActive && firstPersonCamera != null ? firstPersonCamera : thirdPersonCamera;
             if (viewCamera != null)
@@ -124,12 +155,14 @@ namespace YesterdaysMe
                 input = right * horizontal + forward * depth;
             }
             Vector3 planarVelocity = input.sqrMagnitude > 1f ? input.normalized * moveSpeed : input * moveSpeed;
+            MovementIntent = planarVelocity;
             body.velocity = new Vector3(planarVelocity.x, body.velocity.y, planarVelocity.z);
             TryStepUp(planarVelocity);
             if (jumpRequested)
             {
                 jumpRequested = false;
                 body.velocity = new Vector3(body.velocity.x, 0f, body.velocity.z);
+                ++JumpSequence;
                 body.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
             }
         }
@@ -193,7 +226,8 @@ namespace YesterdaysMe
             body.rotation = initialRotation;
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
-            inputEnabled = true;
+            GetComponent<TianCharacterMotion>()?.ResetMotion();
+            inputEnabled = firstPersonActive;
         }
     }
 }

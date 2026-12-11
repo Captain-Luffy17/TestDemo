@@ -22,14 +22,24 @@ namespace YesterdaysMe
         private bool toggled;
         private bool lastPressed;
         private float releaseAt = -1f;
+        private Collider plate;
+        private float surfaceOffset;
 
         private void Awake()
         {
             gameObject.layer = 10;
+            plate = GetComponent<Collider>();
+            if (plate == null || !TianCharacterMotion.IsFinalScene(gameObject))
+                return;
+
+            // The trigger extends into the floor. Use the visible metal surface for the shoes.
+            float surface = plate.bounds.max.y;
+            foreach (MeshRenderer renderer in GetComponentsInChildren<MeshRenderer>())
+                surface = Mathf.Max(surface, renderer.bounds.max.y);
+            surfaceOffset = surface - transform.position.y;
         }
 
         private void OnEnable() => GhostPlayback.Erased += ForgetGhost;
-        private void OnDisable() => GhostPlayback.Erased -= ForgetGhost;
         private void ForgetGhost(GhostPlayback ghost)
         {
             if (occupants.RemoveWhere(c => c && c.GetComponentInParent<GhostPlayback>() == ghost) == 0 || occupants.Count != 0) return;
@@ -45,6 +55,7 @@ namespace YesterdaysMe
                 (target is BridgeMover || (additionalTargets != null && System.Array.Exists(additionalTargets, t => t is BridgeMover))))
                 DialogueDirector.Current?.Trigger("onBridgePlate");
 
+            SetActorPose(other, true);
             releaseAt = -1f;
             if (mode == ActivationMode.Toggle)
             {
@@ -55,15 +66,43 @@ namespace YesterdaysMe
 
         private void OnTriggerStay(Collider other)
         {
-            if (IsAllowed(other))
-                occupants.Add(other);
+            if (IsAllowed(other) && occupants.Add(other))
+                SetActorPose(other, true);
         }
 
         private void OnTriggerExit(Collider other)
         {
-            occupants.Remove(other);
+            if (occupants.Remove(other))
+                SetActorPose(other, false);
             if (occupants.Count == 0)
                 releaseAt = Time.time + releaseDelay;
+        }
+
+        private void SetActorPose(Collider actor, bool occupied)
+        {
+            actor.GetComponentInParent<TianCharacterMotion>()?.TrackPlate(this, occupied);
+        }
+
+        internal float VisualRise(Vector3 feet)
+        {
+            if (!isActiveAndEnabled || plate == null || !plate.enabled)
+                return 0f;
+
+            Bounds bounds = plate.bounds;
+            float edge = Mathf.Min(bounds.extents.x - Mathf.Abs(feet.x - bounds.center.x),
+                bounds.extents.z - Mathf.Abs(feet.z - bounds.center.z));
+            float overPlate = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-.14f, .09f, edge));
+            return Mathf.Clamp(transform.position.y + surfaceOffset - feet.y, 0f, .31f) * overPlate;
+        }
+
+        private void OnDisable()
+        {
+            GhostPlayback.Erased -= ForgetGhost;
+            foreach (Collider actor in occupants)
+            {
+                if (actor != null)
+                    SetActorPose(actor, false);
+            }
         }
 
         private void Update()

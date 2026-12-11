@@ -157,6 +157,18 @@ public class MouseLook : MonoBehaviour
             yaw = state.yaw;
         }
     }
+#if UNITY_EDITOR
+    public void SetPreviewHeading(float heading)
+    {
+        yaw = heading;
+        pitch = 7f;
+        if (characterBody != null)
+            characterBody.transform.localRotation = Quaternion.Euler(0f, heading, 0f);
+        transform.localRotation = Quaternion.Euler(pitch, characterBody != null ? targetDirection.y : heading, targetDirection.z);
+        _smoothMouse = Vector2.zero;
+    }
+#endif
+
     private static float NormalizeAngle(float angle)
     {
         while (angle > 180f) angle -= 360f;
