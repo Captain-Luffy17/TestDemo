@@ -115,12 +115,13 @@ namespace YesterdaysMe
         }
 
         public void HoldMirror(Vector3 leftGrip, Vector3 rightGrip, Quaternion orientation, float weight,
-            float rightHandWeight, float withdrawal = 0f)
+            float rightHandWeight, float withdrawal = 0f, float leftHandWeight = 1f)
         {
             Vector3 rightDirection = View.InverseTransformDirection(orientation * Vector3.right);
             Vector3 fingers = View.InverseTransformDirection(orientation * (Vector3.up + Vector3.forward * .5f));
-            left.Reach(View.InverseTransformPoint(leftGrip), rightDirection, fingers, weight,
-                wristLimit: 72f, withdrawal: withdrawal);
+            if (leftHandWeight > .01f)
+                left.Reach(View.InverseTransformPoint(leftGrip), rightDirection, fingers, weight * leftHandWeight,
+                    wristLimit: 72f, withdrawal: withdrawal);
             if (rightHandWeight > .01f)
                 right.Reach(View.InverseTransformPoint(rightGrip), -rightDirection, fingers, weight * rightHandWeight,
                     wristLimit: 72f, withdrawal: withdrawal);

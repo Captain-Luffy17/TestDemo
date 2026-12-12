@@ -58,10 +58,11 @@ namespace YesterdaysMe
                 return;
 
             Pose origin = player.GetItemVisualPose(item);
+            bool right = item == player.RightHandItem;
             if (item.PlaceAt(this))
             {
                 placedItem = item;
-                player.NotifyItemReleased(item, origin, true);
+                player.NotifyItemReleased(item, origin, true, right);
             }
         }
 

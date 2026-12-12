@@ -7,7 +7,7 @@ namespace YesterdaysMe
     {
         public float phase, turnPhase, turnRate, stop, airAge, landAge, verticalSpeed;
         public Vector2 localVelocity;
-        internal TianReplayItemFrame flashlight, mirror;
+        internal TianReplayItemFrame flashlight, mirror, rightMirror;
         public int jumpSequence;
         public bool grounded;
 
@@ -24,6 +24,7 @@ namespace YesterdaysMe
             // Item changes belong to the recorded frame where the interaction completed.
             result.flashlight = TianReplayItemFrame.Interpolate(a.flashlight, b.flashlight, t);
             result.mirror = TianReplayItemFrame.Interpolate(a.mirror, b.mirror, t);
+            result.rightMirror = TianReplayItemFrame.Interpolate(a.rightMirror, b.rightMirror, t);
             return result;
         }
     }
@@ -144,10 +145,10 @@ namespace YesterdaysMe
             replayCarry?.Reset();
         }
 
-        internal void LiftItem(CarryablePuzzleItem lamp, Pose origin) => interactions?.Lift(lamp, origin);
+        internal void LiftItem(CarryablePuzzleItem lamp, Pose origin, bool right) => interactions?.Lift(lamp, origin, right);
 
-        internal void ReleaseItem(CarryablePuzzleItem lamp, Pose from, bool placed) =>
-            interactions?.Release(from, lamp, placed);
+        internal void ReleaseItem(CarryablePuzzleItem lamp, Pose from, bool placed, bool right) =>
+            interactions?.Release(from, lamp, placed, right);
 
         internal void TrackPlate(PressurePlateSwitch plate, bool occupied) => interactions?.TrackPlate(plate, occupied);
 
