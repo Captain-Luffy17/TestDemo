@@ -82,8 +82,8 @@ namespace YesterdaysMe
                 bool right = animate && hands.Get(preferred) == null ? preferred : hands.left != null;
                 Pose origin = animate ? GetItemVisualPose(item) : default;
                 EquipInHand(item, right);
-                if (animate && GetHeldItem(item.ItemKind) == item)
-                    GetComponent<TianCharacterMotion>()?.LiftItem(item, origin);
+                if (animate && (item.ItemKind == PuzzleItemKind.Mirror || GetHeldItem(item.ItemKind) == item))
+                    GetComponent<TianCharacterMotion>()?.LiftItem(item, origin, right);
             }
             else
             {
@@ -128,8 +128,9 @@ namespace YesterdaysMe
             inventory.slots[slot] = null;
             if (outgoing) Stow(outgoing, slot);
             EquipInHand(incoming, right);
-            if (TianInteractionMotion.Animates(incoming) && GetHeldItem(incoming.ItemKind) == incoming)
-                GetComponent<TianCharacterMotion>()?.LiftItem(incoming, GetItemVisualPose(incoming));
+            if (TianInteractionMotion.Animates(incoming) &&
+                (incoming.ItemKind == PuzzleItemKind.Mirror || GetHeldItem(incoming.ItemKind) == incoming))
+                GetComponent<TianCharacterMotion>()?.LiftItem(incoming, GetItemVisualPose(incoming), right);
             return true;
         }
 
@@ -162,18 +163,19 @@ namespace YesterdaysMe
             Vector3 position = eye.position + eye.forward * 1.25f;
             if (LeftHandItem != null && RightHandItem != null)
                 position += eye.right * (item == LeftHandItem ? -.24f : .24f);
+            bool right = item == RightHandItem;
             item.Drop(position, Quaternion.LookRotation(eye.forward, Vector3.up));
-            NotifyItemReleased(item, origin, false);
+            NotifyItemReleased(item, origin, false, right);
         }
 
         internal Pose GetItemVisualPose(CarryablePuzzleItem item) =>
             TianInteractionMotion.Animates(item) && GetComponent<TianCharacterMotion>() != null
                 ? TianInteractionMotion.VisualPose(item) : default;
 
-        internal void NotifyItemReleased(CarryablePuzzleItem item, Pose origin, bool placed)
+        internal void NotifyItemReleased(CarryablePuzzleItem item, Pose origin, bool placed, bool right)
         {
             if (TianInteractionMotion.Animates(item))
-                GetComponent<TianCharacterMotion>()?.ReleaseItem(item, origin, placed);
+                GetComponent<TianCharacterMotion>()?.ReleaseItem(item, origin, placed, right);
         }
 
 #if UNITY_EDITOR

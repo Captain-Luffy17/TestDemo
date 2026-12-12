@@ -787,17 +787,19 @@ namespace YesterdaysMe.Game
             ReachBox(_rightArm, _rightForearm, _rightHand, rightTarget, side, weight);
         }
 
-        public Vector3 ApplyMirrorHands(Vector3 leftGrip, Vector3 rightGrip, float weight, float crouch,
-            float rightHandWeight)
+        public Vector3 MirrorHandPosition(bool right) => right ? _rightHand.position : _leftHand.position;
+
+        public void ApplyMirrorHands(Vector3 leftGrip, Vector3 rightGrip, float weight, float crouch,
+            float rightHandWeight, float leftHandWeight = 1f)
         {
             if (crouch > 0f)
                 LowerHips(crouch, _rig.LeftShoe.position, _rig.RightShoe.position);
             Vector3 side = transform.parent.right;
             _rig.Spine.rotation = Quaternion.AngleAxis(crouch * 88f, side) * _rig.Spine.rotation;
-            ReachBox(_leftArm, _leftForearm, _leftHand, leftGrip, -side, weight);
+            if (leftHandWeight > .001f)
+                ReachBox(_leftArm, _leftForearm, _leftHand, leftGrip, -side, weight * leftHandWeight);
             if (rightHandWeight > .001f)
                 ReachBox(_rightArm, _rightForearm, _rightHand, rightGrip, side, weight * rightHandWeight);
-            return _leftHand.position;
         }
 
         public Vector3 ApplyFlashlightHand(Vector3 grip, Vector3 outward, float weight, float leanDegrees,

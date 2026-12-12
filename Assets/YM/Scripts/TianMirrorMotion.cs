@@ -14,6 +14,7 @@ namespace YesterdaysMe
         private CarryablePuzzleItem held, installed;
         private Pose origin;
         private float started, oneHandWeight;
+        public bool IsInstalling => installed != null;
         public float Weight { get; private set; }
 
         public void Lift(CarryablePuzzleItem item, Pose from)
@@ -54,7 +55,7 @@ namespace YesterdaysMe
         }
 
         public void Apply(GhostPlaybackMotion body, Transform feet, bool showBody, TianFirstPersonArms arms,
-            CarryablePuzzleItem actualHeld, bool rightHandBusy, float speed)
+            CarryablePuzzleItem actualHeld, bool useRight, bool otherHandBusy, bool otherMirrorBusy, float speed)
         {
             Weight = 0f;
             bool firstPerson = !showBody && arms?.Active == true;
@@ -65,7 +66,7 @@ namespace YesterdaysMe
                 return;
             }
 
-            oneHandWeight = Mathf.MoveTowards(oneHandWeight, rightHandBusy ? 1f : 0f, Time.deltaTime / .17f);
+            oneHandWeight = Mathf.MoveTowards(oneHandWeight, otherHandBusy ? 1f : 0f, Time.deltaTime / .17f);
             Transform basis = firstPerson ? arms.View : feet;
             float age = Time.time - started;
             if (held != null && actualHeld == held && held.IsCarried)
@@ -73,12 +74,13 @@ namespace YesterdaysMe
                 float progress = Ease(.10f, .39f, age);
                 Weight = Ease(0f, .13f, age);
                 float bob = Mathf.Sin(Time.time * 8f) * .009f * Mathf.Clamp01(speed / 2f);
+                float side = useRight ? 1f : -1f;
                 var carry = firstPerson
                     ? new Pose(Vector3.Lerp(new Vector3(-.015f, -.195f + bob, .64f),
-                        new Vector3(-.295f, -.218f + bob, .64f), oneHandWeight),
-                        Quaternion.Euler(-16f, Mathf.Lerp(6f, 26f, oneHandWeight),
-                            Mathf.Lerp(-3f, -12f, oneHandWeight)))
-                    : BodyCarry(oneHandWeight, bob);
+                        new Vector3(useRight ? .40f : -.295f, -.218f + bob, .64f), oneHandWeight),
+                        Quaternion.Euler(-16f, Mathf.Lerp(6f, -side * 26f, oneHandWeight),
+                            Mathf.Lerp(-3f, side * 12f, oneHandWeight)))
+                    : BodyCarry(oneHandWeight, bob, useRight);
                 Quaternion rotation = Quaternion.Slerp(VisibleFacing(origin.rotation, basis), basis.rotation * carry.rotation, progress);
                 Vector3 center = Vector3.Lerp(origin.position, basis.TransformPoint(carry.position), progress);
                 Vector3 handsCenter = firstPerson
@@ -87,7 +89,7 @@ namespace YesterdaysMe
 
                 float crouch = firstPerson ? 0f : .16f * (1f - progress) *
                     Mathf.InverseLerp(.88f, .33f, origin.position.y - feet.position.y);
-                ApplyHands(body, arms, firstPerson, rightHandBusy, handsCenter, rotation, held.transform.lossyScale, crouch);
+                ApplyHands(body, arms, firstPerson, useRight, otherHandBusy, handsCenter, rotation, held.transform.lossyScale, crouch);
                 held.ItemVisual().SetPositionAndRotation(center, rotation);
                 return;
             }
@@ -111,33 +113,49 @@ namespace YesterdaysMe
             Vector3 approach = firstPerson
                 ? TianInteractionMotion.ReachAlongView(basis, destination)
                 : ShortBodyReach(feet, destination);
+            if (otherMirrorBusy)
+            {
+                Vector3 local = basis.InverseTransformPoint(approach);
+                local.x = useRight ? Mathf.Max(.20f, local.x) : Mathf.Min(-.20f, local.x);
+                approach = basis.TransformPoint(local);
+            }
             Vector3 palmCenter = Vector3.Lerp(origin.position, approach, advance);
             float standCrouch = firstPerson ? 0f : .25f * advance * Weight *
                 Mathf.InverseLerp(.91f, .27f, destination.y - feet.position.y);
-            ApplyHands(body, arms, firstPerson, rightHandBusy, palmCenter, gripRotation, installed.transform.lossyScale,
+            ApplyHands(body, arms, firstPerson, useRight, otherHandBusy, palmCenter, gripRotation, installed.transform.lossyScale,
                 standCrouch, withdrawal);
             installed.ItemVisual().SetPositionAndRotation(Vector3.Lerp(palmCenter, destination, separate), meshRotation);
             return;
         }
 
-        internal static Pose BodyCarry(float oneHandWeight, float bob) =>
-            new Pose(Vector3.Lerp(new Vector3(.015f, 1f + bob, .36f),
-                new Vector3(-.27f, 1f + bob, .34f), oneHandWeight),
-                Quaternion.Euler(-11f, Mathf.Lerp(0f, 26f, oneHandWeight),
-                    Mathf.Lerp(-3f, -12f, oneHandWeight)));
-
-        private void ApplyHands(GhostPlaybackMotion body, TianFirstPersonArms arms, bool firstPerson, bool rightHandBusy,
-            Vector3 center, Quaternion rotation, Vector3 scale, float crouch, float withdrawal = 0f)
+        internal static Pose BodyCarry(float oneHandWeight, float bob, bool useRight = false)
         {
+            float side = useRight ? 1f : -1f;
+            return new Pose(Vector3.Lerp(new Vector3(.015f, 1f + bob, .36f),
+                new Vector3(useRight ? .40f : -.27f, 1f + bob, .34f), oneHandWeight),
+                Quaternion.Euler(-11f, Mathf.Lerp(0f, -side * 26f, oneHandWeight),
+                    Mathf.Lerp(-3f, side * 12f, oneHandWeight)));
+        }
+
+        private void ApplyHands(GhostPlaybackMotion body, TianFirstPersonArms arms, bool firstPerson,
+            bool useRight, bool otherHandBusy, Vector3 center, Quaternion rotation, Vector3 scale,
+            float crouch, float withdrawal = 0f)
+        {
+            float supportWeight = otherHandBusy ? 0f : 1f - oneHandWeight;
+            float leftWeight = useRight ? supportWeight : 1f;
+            float rightWeight = useRight ? 1f : supportWeight;
             Vector3 leftLocal = firstPerson
-                ? Vector3.Lerp(LeftViewGrip, LeftViewOneHandGrip, oneHandWeight) : LeftGrip;
+                ? Vector3.Lerp(LeftViewGrip, LeftViewOneHandGrip, useRight ? 0f : oneHandWeight) : LeftGrip;
+            Vector3 rightLocal = firstPerson
+                ? Vector3.Lerp(RightViewGrip, new Vector3(.052f, -.012f, -.054f), useRight ? oneHandWeight : 0f)
+                : RightGrip;
             Vector3 left = center + rotation * Vector3.Scale(leftLocal, scale);
-            Vector3 right = center + rotation * Vector3.Scale(firstPerson ? RightViewGrip : RightGrip, scale);
+            Vector3 right = center + rotation * Vector3.Scale(rightLocal, scale);
             if (firstPerson)
                 arms.HoldMirror(left, right, rotation, withdrawal > 0f ? 1f : Weight,
-                    rightHandBusy ? 0f : 1f - oneHandWeight, withdrawal);
+                    rightWeight, withdrawal, leftWeight);
             else
-                body.ApplyMirrorHands(left, right, Weight, crouch, rightHandBusy ? 0f : 1f - oneHandWeight);
+                body.ApplyMirrorHands(left, right, Weight, crouch, rightWeight, leftWeight);
         }
 
         private static Quaternion VisibleFacing(Quaternion rotation, Transform basis)

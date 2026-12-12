@@ -12,10 +12,10 @@ namespace YesterdaysMe
         internal static readonly Vector3 FlashlightGrip = new Vector3(.065f, .060f, -.115f);
         private static readonly Vector3 FirstPersonGrip = new Vector3(.02f, .113f, -.065f);
         private readonly PlayerInteractor interactor;
-        private readonly TianMirrorMotion mirror = new TianMirrorMotion();
+        private readonly TianMirrorMotion leftMirror = new TianMirrorMotion(), rightMirror = new TianMirrorMotion();
         private readonly HashSet<PressurePlateSwitch> plates = new HashSet<PressurePlateSwitch>();
         private CarryablePuzzleItem lamp, releasedLamp;
-        private TianReplayItemFrame flashlightAction, mirrorAction;
+        private TianReplayItemFrame flashlightAction, leftMirrorAction, rightMirrorAction;
         private Pose pickupOrigin;
         private Pose releaseOrigin;
         private bool placing;
@@ -29,24 +29,28 @@ namespace YesterdaysMe
 
         public float FootWeight => footWeight;
         public float HandWeight { get; private set; }
-        public float MirrorWeight => mirror.Weight;
+        public float MirrorWeight => Mathf.Max(leftMirror.Weight, rightMirror.Weight);
+
+        private static CarryablePuzzleItem AsMirror(CarryablePuzzleItem item) =>
+            item != null && item.ItemKind == PuzzleItemKind.Mirror ? item : null;
 
         public TianMotionFrame CaptureCarry(TianMotionFrame frame)
         {
             frame.flashlight = flashlightAction.Sample(interactor?.GetHeldItem(PuzzleItemKind.Flashlight), Time.time);
-            frame.mirror = mirrorAction.Sample(interactor?.GetHeldItem(PuzzleItemKind.Mirror), Time.time);
+            frame.mirror = leftMirrorAction.Sample(AsMirror(interactor?.LeftHandItem), Time.time);
+            frame.rightMirror = rightMirrorAction.Sample(AsMirror(interactor?.RightHandItem), Time.time);
             return frame;
         }
 
         public static bool Animates(CarryablePuzzleItem item) => item.ItemKind == PuzzleItemKind.Flashlight ||
             item.ItemKind == PuzzleItemKind.Mirror;
 
-        public void Lift(CarryablePuzzleItem item, Pose source)
+        public void Lift(CarryablePuzzleItem item, Pose source, bool right)
         {
-            RecordAction(item, TianReplayItemAction.Lift, source);
+            RecordAction(item, TianReplayItemAction.Lift, source, right);
             if (item.ItemKind == PuzzleItemKind.Mirror)
             {
-                mirror.Lift(item, source);
+                (right ? rightMirror : leftMirror).Lift(item, source);
                 return;
             }
 
@@ -57,13 +61,13 @@ namespace YesterdaysMe
             releaseAt = float.NegativeInfinity;
         }
 
-        public void Release(Pose origin, CarryablePuzzleItem item, bool placed)
+        public void Release(Pose origin, CarryablePuzzleItem item, bool placed, bool right)
         {
             RecordAction(item, placed ? TianReplayItemAction.Install : TianReplayItemAction.Drop,
-                new Pose(item.transform.position, item.transform.rotation));
+                new Pose(item.transform.position, item.transform.rotation), right);
             if (item.ItemKind == PuzzleItemKind.Mirror)
             {
-                mirror.Release(item, origin, placed);
+                (right ? rightMirror : leftMirror).Release(item, origin, placed);
                 return;
             }
 
@@ -79,13 +83,15 @@ namespace YesterdaysMe
                 ResetProp(item);
         }
 
-        private void RecordAction(CarryablePuzzleItem item, TianReplayItemAction action, Pose anchor)
+        private void RecordAction(CarryablePuzzleItem item, TianReplayItemAction action, Pose anchor, bool right)
         {
             var snapshot = new TianReplayItemFrame(item, action, anchor, Time.time);
-            if (item.ItemKind == PuzzleItemKind.Mirror)
-                mirrorAction = snapshot;
-            else
+            if (item.ItemKind != PuzzleItemKind.Mirror)
                 flashlightAction = snapshot;
+            else if (right)
+                rightMirrorAction = snapshot;
+            else
+                leftMirrorAction = snapshot;
         }
 
         public static Pose VisualPose(CarryablePuzzleItem item)
@@ -122,8 +128,9 @@ namespace YesterdaysMe
 
         public void Reset()
         {
-            mirror.Reset();
-            flashlightAction = mirrorAction = default;
+            leftMirror.Reset();
+            rightMirror.Reset();
+            flashlightAction = leftMirrorAction = rightMirrorAction = default;
             plates.Clear();
             footWeight = plateRise = 0f;
             EndRelease();
@@ -154,8 +161,13 @@ namespace YesterdaysMe
             HandWeight = 0f;
             CarryablePuzzleItem actualLamp = interactor?.GetHeldItem(PuzzleItemKind.Flashlight);
             bool rightHandBusy = actualLamp != null || releasedLamp != null;
-            mirror.Apply(visual, feet, showBody, arms, interactor?.GetHeldItem(PuzzleItemKind.Mirror),
-                rightHandBusy, speed);
+            CarryablePuzzleItem left = AsMirror(interactor?.LeftHandItem);
+            CarryablePuzzleItem right = AsMirror(interactor?.RightHandItem);
+            bool leftBusy = left != null || leftMirror.IsInstalling;
+            bool rightBusy = right != null || rightMirror.IsInstalling;
+            leftMirror.Apply(visual, feet, showBody, arms, left, false, rightBusy || rightHandBusy, rightBusy, speed);
+            // The existing flashlight pose uses the right arm, including when equipped from the bag.
+            rightMirror.Apply(visual, feet, showBody, arms, right, !rightHandBusy, leftBusy || rightHandBusy, leftBusy, speed);
             if (!showBody && arms?.Active == true)
             {
                 ApplyFirstPerson(arms, speed, Time.time);

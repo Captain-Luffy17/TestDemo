@@ -49,7 +49,7 @@ namespace YesterdaysMe
     internal sealed class TianReplayCarry
     {
         private readonly Transform feet;
-        private readonly Prop flashlight, mirror;
+        private readonly Prop flashlight, mirror, rightMirror;
         private float lampReach, mirrorReach;
 
         public TianReplayCarry(Transform feet, Material material)
@@ -57,11 +57,12 @@ namespace YesterdaysMe
             this.feet = feet;
             flashlight = new Prop(feet, material, "Flashlight");
             mirror = new Prop(feet, material, "Mirror");
+            rightMirror = new Prop(feet, material, "Right Mirror");
         }
 
 #if UNITY_EDITOR
         public Transform VisibleFlashlight => flashlight.Visible;
-        public Transform VisibleMirror => mirror.Visible;
+        public Transform VisibleMirror => mirror.Visible != null ? mirror.Visible : rightMirror.Visible;
         public float FlashlightReach => lampReach;
         public float MirrorReach => mirrorReach;
 #endif
@@ -71,17 +72,38 @@ namespace YesterdaysMe
             lampReach = mirrorReach = 0f;
             flashlight.Reset();
             mirror.Reset();
+            rightMirror.Reset();
         }
 
         public void Apply(TianMotionFrame state, GhostPlaybackMotion body, float time, float speed)
         {
             lampReach = ReachWeight(state.flashlight);
-            mirrorReach = ReachWeight(state.mirror);
+            // A rapid transfer may leave a release event in the hand that no longer owns this mirror.
+            if (state.mirror.Item != null && state.mirror.Item == state.rightMirror.Item)
+            {
+                if (state.mirror.Action == TianReplayItemAction.Install || state.mirror.Action == TianReplayItemAction.Drop)
+                    state.mirror = default;
+                else
+                    state.rightMirror = default;
+            }
+            bool bothMirrors = state.mirror.Item != null && state.rightMirror.Item != null;
+            float leftReach = ReachWeight(state.mirror);
+            float rightReach = ReachWeight(state.rightMirror);
+            mirrorReach = Mathf.Max(leftReach, rightReach);
+            float bob = Mathf.Sin(time * 8f) * .009f * Mathf.Clamp01(speed / 2f);
             if (state.mirror.Item != null)
             {
-                float bob = Mathf.Sin(time * 8f) * .009f * Mathf.Clamp01(speed / 2f);
-                Pose carry = TianMirrorMotion.BodyCarry(lampReach, bob);
-                Present(state.mirror, mirror, body, carry, mirrorReach, true);
+                float otherHand = Mathf.Max(lampReach, rightReach);
+                Pose carry = TianMirrorMotion.BodyCarry(otherHand, bob);
+                Present(state.mirror, mirror, body, carry, leftReach, true, false, bothMirrors ? 0f : 1f - otherHand, bothMirrors);
+            }
+
+            if (state.rightMirror.Item != null)
+            {
+                bool useRight = lampReach <= 0f;
+                float otherHand = Mathf.Max(lampReach, leftReach);
+                Pose carry = TianMirrorMotion.BodyCarry(otherHand, bob, useRight);
+                Present(state.rightMirror, rightMirror, body, carry, rightReach, true, useRight, bothMirrors ? 0f : 1f - otherHand, bothMirrors);
             }
 
             if (state.flashlight.Item != null)
@@ -96,12 +118,14 @@ namespace YesterdaysMe
 
             if (state.mirror.Item == null)
                 mirror.Reset();
+            if (state.rightMirror.Item == null)
+                rightMirror.Reset();
             if (state.flashlight.Item == null)
                 flashlight.Reset();
         }
 
         private void Present(TianReplayItemFrame frame, Prop prop, GhostPlaybackMotion body, Pose carry,
-            float weight, bool isMirror)
+            float weight, bool isMirror, bool useRight = false, float support = 0f, bool bothMirrors = false)
         {
             prop.Prepare(frame.Item);
             float age = frame.Age;
@@ -118,7 +142,9 @@ namespace YesterdaysMe
             if (isMirror && approach > 0f && Vector3.Dot(targetRotation * Vector3.right, feet.right) < 0f)
                 targetRotation *= Quaternion.Euler(0f, 180f, 0f);
             Quaternion rotation = approach > 0f ? Quaternion.Slerp(carryRotation, targetRotation, approach) : carryRotation;
-            Vector3 localGrip = isMirror ? TianMirrorMotion.LeftGrip : TianInteractionMotion.FlashlightGrip;
+            Vector3 localGrip = isMirror
+                ? (useRight ? TianMirrorMotion.RightGrip : TianMirrorMotion.LeftGrip)
+                : TianInteractionMotion.FlashlightGrip;
             Vector3 offset = rotation * Vector3.Scale(localGrip, prop.Scale);
 
             Vector3 nominalGrip = carryCenter + offset;
@@ -129,16 +155,28 @@ namespace YesterdaysMe
                 Vector3 target = frame.Anchor.position + targetRotation * Vector3.Scale(localGrip, prop.Scale);
                 Vector3 local = feet.InverseTransformPoint(target);
                 crouch = Mathf.InverseLerp(.90f, .35f, local.y) * approach * weight * .17f;
-                local.x = Mathf.Clamp(local.x, isMirror ? -.49f : .05f, isMirror ? .12f : .49f);
+                local.x = useRight ? Mathf.Clamp(local.x, -.12f, .49f) :
+                    Mathf.Clamp(local.x, isMirror ? -.49f : .05f, isMirror ? .12f : .49f);
+                if (bothMirrors)
+                    local.x = useRight ? Mathf.Max(.18f, local.x) : Mathf.Min(-.18f, local.x);
                 local.y = Mathf.Clamp(local.y, .53f, 1.39f);
                 local.z = Mathf.Clamp(local.z, .22f, .59f);
                 requestedGrip = Vector3.Lerp(nominalGrip, feet.TransformPoint(local), approach);
             }
 
-            Vector3 wrist = isMirror
-                ? body.ApplyMirrorHands(requestedGrip, requestedGrip - offset +
-                    rotation * Vector3.Scale(TianMirrorMotion.RightGrip, prop.Scale), weight, crouch, 1f - lampReach)
-                : body.ApplyFlashlightHand(requestedGrip, feet.right, weight, crouch * 82f, crouch);
+            Vector3 wrist;
+            if (isMirror)
+            {
+                Vector3 propCenter = requestedGrip - offset;
+                Vector3 left = propCenter + rotation * Vector3.Scale(TianMirrorMotion.LeftGrip, prop.Scale);
+                Vector3 right = propCenter + rotation * Vector3.Scale(TianMirrorMotion.RightGrip, prop.Scale);
+                body.ApplyMirrorHands(left, right, weight, crouch, useRight ? 1f : support, useRight ? support : 1f);
+                wrist = body.MirrorHandPosition(useRight);
+            }
+            else
+            {
+                wrist = body.ApplyFlashlightHand(requestedGrip, feet.right, weight, crouch * 82f, crouch);
+            }
             Vector3 center = wrist - offset;
             if (lifting)
                 center = Vector3.Lerp(frame.Anchor.position, center, Ease(.11f, .28f, age));
