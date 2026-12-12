@@ -132,6 +132,12 @@ namespace YesterdaysMe
         public void SetLowered(bool value)
         {
             lowered = value;
+            if (value)
+            {
+                // The bridge signal overrides the top dwell and cancels the current shuttle leg.
+                topPauseRemaining = 0f;
+                travelDirection = 1;
+            }
         }
 
         public void SetBlocked(bool value)

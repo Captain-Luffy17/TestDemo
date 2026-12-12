@@ -180,10 +180,11 @@ namespace YesterdaysMe
 
             foreach (LightReceiver receiver in currentReceivers)
             {
-                if (receiver != null && !litReceivers.Contains(receiver))
+                // A receiver can be hidden and restored between beam updates, clearing its sources.
+                if (receiver != null && receiver.isActiveAndEnabled && !receiver.IsLitBy(this))
                 {
                     receiver.SetSource(this, true);
-                    if (puzzleItem && puzzleItem.CurrentPlace && puzzleItem.ItemKind == PuzzleItemKind.Flashlight)
+                    if (!litReceivers.Contains(receiver) && puzzleItem && puzzleItem.CurrentPlace && puzzleItem.ItemKind == PuzzleItemKind.Flashlight)
                         DialogueDirector.Current?.Trigger("onReceiverLit");
                 }
             }
