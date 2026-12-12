@@ -19,10 +19,11 @@ namespace YesterdaysMe
         private float bottomPauseRemaining;
         private float topPauseRemaining;
         private bool powered;
+        private bool lowered;
         private bool blocked;
         private Rigidbody body;
 
-        public bool IsRaised => powered && !blocked;
+        public bool IsRaised => powered && !lowered && !blocked;
         internal Vector3 AudioPosition => body != null ? body.position : transform.position;
         internal bool IsAtEndpoint => (AudioPosition - lowerPosition).sqrMagnitude <= .000225f ||
             (AudioPosition - (lowerPosition + raisedOffset)).sqrMagnitude <= .000225f;
@@ -49,7 +50,7 @@ namespace YesterdaysMe
             if (blocked)
                 return;
 
-            bool shouldRaise = powered != reverseLightSignal;
+            bool shouldRaise = !lowered && powered != reverseLightSignal;
             Vector3 target;
             if (shuttleWhileRaised)
             {
@@ -125,6 +126,12 @@ namespace YesterdaysMe
         public void SetPowered(bool value)
         {
             powered = value;
+        }
+
+        // A second, higher-priority light input that sends the platform back down (Layer2 revisit).
+        public void SetLowered(bool value)
+        {
+            lowered = value;
         }
 
         public void SetBlocked(bool value)
