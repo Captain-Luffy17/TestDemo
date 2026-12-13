@@ -1,5 +1,7 @@
 # YesterdaysMe · 昨日的我
 
+**Windows 64 位试玩版**：下载 [Windows-x64](Windows-x64/) 内的 YesterdayMe.zip.001、YesterdayMe.zip.002 和 Unpack.cmd 到同一目录。双击 Unpack.cmd 合并并校验，完整解压生成的 YesterdayMe.zip，运行 YesterdayMe.exe。无需安装 Unity。
+
 Unity 源工程，使用 **Unity 2022.3.62f3 (96770f904ca7)**。
 
 本地合并版沿用 Yiyan 的正式三层关卡，接入 Jry 的可行走水库、三层外壳和支柱碰撞。探索外景可从一楼坡道出入。三楼靠终点的侧开口装有固定观景玻璃，从室内完成解谜即可触发结局。

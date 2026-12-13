@@ -70,6 +70,8 @@ namespace YesterdaysMe
             feet = Emitter("Player steps", player.transform, 1f);
             water = Loop("Water ambience", transform, Load("RoomWater"));
             vent = Loop("Vent ambience", transform, Load("RoomVent"));
+            water.gameObject.AddComponent<ClaritySound>();
+            vent.gameObject.AddComponent<ClaritySound>();
             concreteSteps = LoadSteps("ConcreteStep");
             metalSteps = LoadSteps("MetalStep");
 

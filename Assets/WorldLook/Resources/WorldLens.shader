@@ -7,6 +7,7 @@ sampler2D _MainTex, _BloomTex;
 sampler3D _LookLut;
 UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
 float4 _MainTex_TexelSize, _FogTint, _HeightFog, _Lens, _Film, _ClipPlanes;
+float4 _Clarity; // bank density, relative LUT saturation, far blur, skylight
 float4x4 _InvProjection, _CamToWorld;
 float3 _ViewOrigin;
 float _Phase, _Focus, _FirstPerson, _Temperature;
@@ -39,6 +40,7 @@ float4 finish(v2f_img i):SV_Target{
  float focus=_Focus;
  if(_FirstPerson>.5){float subject=eye(float2(.5,.5)); focus=subject<_ClipPlanes.y*.98 ? clamp(subject,1.0,25.0) : _Focus;}
  float blur=min(4.0,abs(z-focus)/max(z,.01)*_ClipPlanes.z*_ClipPlanes.z/(_Lens.w*max(.1,focus-_ClipPlanes.z))/_ClipPlanes.w/px.y);
+ if(z>focus) blur*=_Clarity.z;
  if(blur>.15){float3 sum=col;float w=1;[unroll]for(int k=0;k<8;k++){float a=k*.785398;float2 q=uv+float2(cos(a),sin(a))*px*blur;float weight=saturate(1-abs(eye(q)-z)/max(.3,z*.12));sum+=scene(q)*weight;w+=weight;}col=sum/w;}
  // Integrate extinction along the view ray. Below the base plane density stays capped.
  bool skyPixel = z >= _ClipPlanes.y*.98;
@@ -53,11 +55,13 @@ float4 finish(v2f_img i):SV_Target{
  float3 endPoint=origin+ray*travel;
  float bank=smoothstep(15,35,endPoint.z)*(1-smoothstep(-.6,6.8,endPoint.y+1.7*(smoothNoise(endPoint.xz*.23)-.5)));
  float shoreline=skyPixel ? (1-smoothstep(-.10,.015,elevation))*smoothstep(.3,.82,normalize(ray).z) : bank;
- col=lerp(col,_FogTint.rgb*.94,shoreline*.97);
+ col=lerp(col,_FogTint.rgb*.94,saturate(shoreline*.97*_Clarity.x));
+ if(skyPixel) col*=_Clarity.w;
  col+=tex2D(_BloomTex,uv).rgb*_Lens.y;
  col*=float3(1+_Temperature*.028,1,1-_Temperature*.028);
  float3 gamma=LinearToGammaSpace(max(0,col));
  float3 graded=tex3D(_LookLut,(saturate(gamma)*31+.5)/32).rgb;
+ graded=lerp(dot(graded,float3(.2126,.7152,.0722)).xxx,graded,_Clarity.y);
  float vig=smoothstep(1-_Film.y,1,length((uv-.5)*1.414214));
  graded*=1-_Film.x*vig;
  graded+=(hash(floor(uv/px/1.6)+floor(_Phase*12))-.5)*.045*_Film.z;
